@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <SimHubDir Condition="'$(SimHubDir)' == ''">$(MSBuildProgramFiles32)/SimHub</SimHubDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ButtonFrame.cs" Link="ButtonFrame.cs" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="SimHub.Plugins" HintPath="$(SimHubDir)/SimHub.Plugins.dll" Private="false" />
+    <Reference Include="GameReaderCommon" HintPath="$(SimHubDir)/GameReaderCommon.dll" Private="false" />
+    <Reference Include="SimHub.Logging" HintPath="$(SimHubDir)/SimHub.Logging.dll" Private="false" />
+    <Reference Include="log4net" HintPath="$(SimHubDir)/log4net.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+/downloads/
+/artifacts/
+**/bin/
+**/obj/

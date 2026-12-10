@@ -1,0 +1,78 @@
+# OpenRace Button LEDs
+
+OpenRace aggiunge il controllo dei **10 LED dei pulsanti del Forte Formula Pro**. Configuri gli effetti nell'editor di ATSR-Hub EVO. Il plugin SimHub legge i colori in tempo reale e li passa al bridge RaceHub, che li inserisce nei dati già diretti al volante. Il dispositivo Asetek ufficiale gestisce dashboard, RPM e bandiere. Per i pulsanti puoi configurare tutto in ATSR e saltare l'esportazione del profilo LED.
+
+La versione **0.1.3** è stata provata su Windows con RaceHub 4.5.2, Forte Formula Pro e iRacing. Il volante è stato riconosciuto, il test del pulsante blu è riuscito e gli effetti telemetrici hanno funzionato nella prova dell'utente. Il plugin è stato compilato contro SimHub 9.13.11. Il layout è stato preparato per ATSR-Hub EVO 2.4.0.
+
+## Installazione rapida su Windows
+
+Prima di iniziare, installa RaceHub 4.5.2, SimHub e ATSR-Hub EVO ed estrai lo ZIP OpenRace.
+
+1. **Trova RaceHub.** Da Gestione attività usa **Apri percorso file** sul processo RaceHub. Cerca la cartella che contiene `UnityPlayer.dll`, in genere `Build`. Chiudi RaceHub anche dall'area di notifica e chiudi SimHub.
+2. **Installa il bridge.** In quella cartella estrai **BepInEx 5.4.23.6 Windows x64** se manca. `winhttp.dll` e `doorstop_config.ini` vanno accanto a `UnityPlayer.dll`. Poi copia il contenuto della cartella `RaceHub` dello ZIP OpenRace nella stessa cartella, così le due DLL finiscono in `BepInEx/patchers` e `BepInEx/plugins`. [Download BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
+3. **Installa il plugin SimHub.** Copia `SimHub/OpenRace.SimHub.dll` accanto a `SimHub.exe`. Avvia RaceHub e SimHub, poi abilita **OpenRace Button LEDs** in **Add/remove features**.
+4. **Configura ATSR-Hub EVO.** Nel Device Hub apri la configurazione di un volante universale e importa `ATSR/Forte Formula Pro - OpenRace.atsrdevice`. Salva con un nome che contenga `Forte Formula Pro`, selezionalo e assegna gli effetti nell'editor. In iRacing puoi provare **Pit Limiter** su un singolo pulsante di un'auto dotata di limitatore.
+
+Se hai già fatto il test del pulsante blu, chiudi SimHub, rimetti `"TestButton": 0` in `PluginsData/Common/OpenRace.SimHub.json` e riavvia SimHub per usare i colori di ATSR.
+
+**Aggiornamento da una versione precedente.** A RaceHub chiuso, copia le due DLL della cartella `RaceHub` del nuovo ZIP nelle rispettive sottocartelle di BepInEx. Se durante il ripristino avevi disattivato Doorstop, rimetti `enabled = true` nella sezione `[General]` di `doorstop_config.ini`.
+
+## Ripristino del rilevamento del volante
+
+1. Chiudi RaceHub anche dall'icona nell'area di notifica. Verifica in Gestione attività che il processo Unity sia terminato.
+2. Nella cartella di `UnityPlayer.dll`, sposta `BepInEx/patchers/OpenRace.RaceHub.Preloader.dll` e `BepInEx/plugins/OpenRace.RaceHub.dll` in una cartella di backup fuori da `BepInEx`.
+3. Riapri RaceHub dal collegamento abituale e verifica se ricompare il volante.
+4. Se il volante è ancora assente, chiudi di nuovo RaceHub e imposta `enabled = false` nella sezione `[General]` di `doorstop_config.ini`, accanto a `UnityPlayer.dll`. Riapri RaceHub per provare l'avvio con BepInEx disattivato. Questa prova interviene solo sui file del loader e del bridge.
+
+I log interni di RaceHub si trovano in `%USERPROFILE%\AppData\LocalLow\Asetek SimSports\RaceHub™\RaceHub Logs`. Nella cartella superiore, `Player-prev.log` può contenere l'output dell'avvio precedente.
+
+Nella 0.1.2 RaceHub rilevava il volante via HID e lo scartava quando il serializzatore XML falliva in `Assembly.GetName()`. La 0.1.3 usa temporaneamente una cartella di lavoro ASCII durante il caricamento da memoria e poi ripristina il percorso originale. [Difetto documentato da Mono](https://github.com/mono/mono/issues/20968#issuecomment-1014326333)
+
+## Diagnostica di RaceHub
+
+Con RaceHub aperto, da PowerShell nella cartella estratta esegui:
+
+```powershell
+.\Diagnose-RaceHub.ps1
+```
+
+Puoi anche indicare il percorso dell'installazione o dell'eseguibile se Windows non mostra il percorso del processo:
+
+```powershell
+.\Diagnose-RaceHub.ps1 -RaceHubDirectory 'C:\percorso\di\RaceHub'
+```
+
+Lo script legge il percorso del processo, l'impronta SHA-256 della DLL di RaceHub, la presenza dei file di BepInEx e le ultime righe dei log. Puoi usare gli stessi riferimenti per un controllo manuale:
+
+- Se mancano sia `BepInEx/LogOutput.log` sia `BepInEx/config/BepInEx.cfg`, verifica che i file del loader siano accanto a `UnityPlayer.dll`. Un eventuale `preloader_*.log` nella cartella Unity contiene gli errori di avvio del loader. [Diagnostica ufficiale BepInEx](https://docs.bepinex.dev/articles/user_guide/troubleshooting.html)
+- Se il log riporta `Skipping ... because of process filters` o `HarmonyException` da OpenRace, controlla che entrambe le DLL RaceHub della 0.1.3 siano presenti. Il log deve mostrare `Loading [OpenRace Button LEDs 0.1.3]`.
+- Se il log riporta `OpenRace could not verify the loaded RaceHub assembly metadata`, conserva il log e segui la procedura di ripristino.
+- Se il log riporta `OpenRace LED hook is missing`, controlla la voce `BepInEx/patchers/OpenRace.RaceHub.Preloader.dll` e cerca eventuali errori prima di `Chainloader started`.
+- Se il log riporta `Found SHA-256` oppure lo script indica `different build`, annota l'impronta riportata. Il bridge abilita il controllo solo per la build RaceHub 4.5.2 che è stata verificata.
+
+## Prima prova
+
+1. Dopo il primo avvio, chiudi SimHub. In `PluginsData/Common/OpenRace.SimHub.json` imposta `"TestButton": 1` e conserva `"TestColor": "#004080"`.
+2. Riavvia SimHub con RaceHub aperto e il volante collegato. Avvia una sessione iRacing per produrre dati di gioco. Il pulsante sinistro più in alto dovrebbe diventare blu mentre dashboard, RPM e bandiere continuano a funzionare. Il log di RaceHub dovrebbe mostrare `OpenRace applied its first button LED frame to RaceHub's output`.
+3. Chiudi SimHub e verifica che il pulsante torni al colore gestito da RaceHub. Il bridge rilascia il controllo al primo invio utile e comunque il frame scade dopo mezzo secondo.
+4. Rimetti `"TestButton": 0` e riavvia SimHub. Configura un effetto riconoscibile sul primo pulsante in ATSR e verifica il LED al variare della telemetria.
+
+Il log `BepInEx/LogOutput.log` mostra se il bridge è caricato e quali pulsanti ha trovato. Cerca `OpenRace` nel log di SimHub per verificare il nome del layout letto. Se ci sono più layout col nome Forte Formula Pro, oppure usi un nome diverso, imposta `AtsrDevice` al nome esatto riportato nel log.
+
+`ButtonLedIndices` elenca un indice ATSR per ciascuno dei dieci pulsanti. Il layout fornito usa gli indici ATSR 0–4 a sinistra e 5–9 a destra, ordinati dall'alto verso il basso. Se riusi un tuo layout con un ordine diverso, cambia quei valori. `-1` lascia il relativo pulsante a RaceHub. Il layout incluso è per effetti di telemetria. Per effetti legati alla pressione fisica, assegna gli input nell'editor ATSR.
+
+Per disattivare il prototipo, chiudi i programmi e rimuovi le tre DLL OpenRace dalle rispettive cartelle.
+
+## Build e verifica offline
+
+Servono il .NET SDK 8, le DLL delle installazioni e i file del loader BepInEx indicati sopra.
+
+```powershell
+dotnet build src/SimHub/OpenRace.SimHub.csproj -c Release "-p:SimHubDir=C:/Program Files (x86)/SimHub"
+dotnet build src/RaceHub.Preloader/OpenRace.RaceHub.Preloader.csproj -c Release "-p:BepInExCoreDir=C:/RaceHub/Build/BepInEx/core"
+dotnet build src/RaceHub/OpenRace.RaceHub.csproj -c Release "-p:RaceHubManagedDir=C:/RaceHub/Build/RaceHub™_Data/Managed" "-p:BepInExCoreDir=C:/RaceHub/Build/BepInEx/core"
+dotnet run --project tests/OpenRace.Smoke -c Release
+dotnet run --project tests/OpenRace.Preloader.Smoke -c Release "-p:BepInExCoreDir=C:/RaceHub/Build/BepInEx/core" -- "C:/RaceHub/Build/RaceHub™_Data/Managed/Assembly-CSharp.dll"
+```
+
+I test verificano il collegamento UDP locale, la composizione dei livelli ATSR, la mappatura e la scadenza dei colori. Il test del preloader controlla l'intervento sul metodo HID `SteeringWheelCommunicationService.SetAllLedColorsOnWheel` nella DLL di RaceHub e riproduce l'esecuzione del collegamento in un assembly di prova. Il layout è ricavato dai componenti pulsante del prefab Forte Formula Pro incluso in RaceHub 4.5.2.
