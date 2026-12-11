@@ -17,6 +17,27 @@ Se hai già fatto il test del pulsante blu, chiudi SimHub, rimetti `"TestButton"
 
 **Aggiornamento da una versione precedente.** A RaceHub chiuso, copia le due DLL della cartella `RaceHub` del nuovo ZIP nelle rispettive sottocartelle di BepInEx. Se durante il ripristino avevi disattivato Doorstop, rimetti `enabled = true` nella sezione `[General]` di `doorstop_config.ini`.
 
+## Avvio automatico di RaceHub con privilegi elevati
+
+Su Windows 11 con RaceHub 4.5.2 abbiamo verificato un caso in cui, dopo il login, RaceHub riconosceva il Forte Formula Pro ma i LED dei pulsanti continuavano a seguire gli effetti di RaceHub. Sullo stesso `Build\RaceHub™.exe`, il doppio clic riproduceva il problema e **Esegui come amministratore** ripristinava gli effetti ATSR. L'opzione **Avvia con Windows** lancia l'eseguibile diretto. Il collegamento che passa per `RaceHubElevater.exe` richiede invece l'elevazione tramite UAC.
+
+L'attività pianificata riproduce l'avvio elevato al login dell'utente ed è stata verificata dopo un riavvio del PC. UAC resta attivo. [Privilegi delle attività pianificate](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskprincipal)
+
+1. In RaceHub disattiva **Avvia con Windows** per evitare un doppio avvio. Puoi usare **Avvia minimizzato**. Chiudi RaceHub anche dall'area di notifica.
+2. Salva lo [script PowerShell per l'avvio elevato](scripts/Set-RaceHubElevatedStartup.ps1) sul PC. Apri **Windows PowerShell come amministratore** con lo stesso account che usi per il simulatore e spostati nella cartella in cui hai salvato lo script.
+3. Esegui lo script per registrare l'attività e avviare subito RaceHub per una prova.
+
+   ```powershell
+   Unblock-File -LiteralPath .\Set-RaceHubElevatedStartup.ps1
+   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Set-RaceHubElevatedStartup.ps1
+   ```
+
+4. Verifica gli effetti ATSR sui pulsanti. Dopo il prossimo riavvio, verifica che funzionino anche con RaceHub avviato al login.
+
+Se RaceHub è installato in un percorso personalizzato, aggiungi `-RaceHubExecutable 'D:\percorso\Build\RaceHub™.exe'` al comando di installazione. Per rimuovere l'attività, esegui lo stesso comando con `-Remove` e riattiva **Avvia con Windows** in RaceHub se vuoi ripristinare l'avvio integrato.
+
+Se hai usato una build diagnostica temporanea, a RaceHub chiuso ripristina le due DLL RaceHub della distribuzione 0.1.3. Tieni eventuali copie di backup fuori da `BepInEx` e rimetti `AppendLog = false` nella sezione `[Logging.Disk]` di `BepInEx/config/BepInEx.cfg`.
+
 ## Ripristino del rilevamento del volante
 
 1. Chiudi RaceHub anche dall'icona nell'area di notifica. Verifica in Gestione attività che il processo Unity sia terminato.
