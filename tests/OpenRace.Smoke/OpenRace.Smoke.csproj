@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Shared/ButtonFrame.cs" Link="ButtonFrame.cs" />
+    <Compile Include="../../src/Shared/ControlFrame.cs" Link="ControlFrame.cs" />
     <Compile Include="../../src/SimHub/AtsrColors.cs" Link="AtsrColors.cs" />
     <Compile Include="../../src/SimHub/BridgeSettings.cs" Link="BridgeSettings.cs" />
     <Compile Include="../../src/RaceHub/ButtonFrameReceiver.cs" Link="ButtonFrameReceiver.cs" />

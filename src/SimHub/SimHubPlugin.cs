@@ -7,13 +7,14 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Serialization;
+using System.Threading;
 using GameReaderCommon;
 using SimHub.Plugins;
 
 namespace OpenRace;
 
 [PluginName("OpenRace Button LEDs")]
-[PluginDescription("Sends ATSR-Hub EVO button colors to the OpenRace bridge in RaceHub.")]
+[PluginDescription("Sends ATSR-Hub EVO button, switch and rotary colors to RaceHub.")]
 [PluginAuthor("OpenRace")]
 public sealed class SimHubPlugin : IDataPlugin
 {
@@ -29,7 +30,7 @@ public sealed class SimHubPlugin : IDataPlugin
     private long nextSendWarning;
     private string? source;
     private string? discoveryStatus;
-    private bool hadColors;
+    private ControlSnapshot? controls;
 
     public PluginManager PluginManager { get; set; } = null!;
 
@@ -40,17 +41,22 @@ public sealed class SimHubPlugin : IDataPlugin
         {
             settings = BridgeSettings.Load(path);
             sender = new UdpClient(AddressFamily.InterNetwork);
+            sender.Connect(Destination);
+            sender.Client.Blocking = false;
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
-            ex is SerializationException || ex is SocketException || ex is System.Xml.XmlException)
+            ex is InvalidDataException || ex is SerializationException || ex is SocketException || ex is System.Xml.XmlException)
         {
             SimHub.Logging.Current.Error($"OpenRace could not start. Check {path}.", ex);
+            sender?.Dispose();
+            sender = null;
             return;
         }
 
         SimHub.Logging.Current.Info($"OpenRace started. Settings: {path}");
+        RegisterControlProperties(pluginManager);
         if (settings.TestButton > 0)
-            SimHub.Logging.Current.Info($"OpenRace test mode: button {settings.TestButton}, color {settings.TestColor}.");
+            SimHub.Logging.Current.Info($"OpenRace test mode: LED slot {settings.TestButton}, color {settings.TestColor}.");
     }
 
     public void DataUpdate(PluginManager pluginManager, ref GameData data)
@@ -65,6 +71,7 @@ public sealed class SimHubPlugin : IDataPlugin
                 return;
             nextFrame = now + 33;
 
+            ReadControls(sender, now);
             ButtonFrame.Begin(packet);
             if (settings.TestButton > 0)
             {
@@ -73,17 +80,18 @@ public sealed class SimHubPlugin : IDataPlugin
             }
             else
             {
-                ReadAtsrColors(pluginManager, settings, now);
+                double brightness = ReadBrightness(pluginManager);
+                ReadAtsrColors(pluginManager, settings, now, brightness);
+                byte[]? state = CurrentControls(now);
+                if (state != null)
+                    settings.ApplyControlColors(packet, state, brightness);
             }
 
-            bool hasColors = (packet[4] | packet[5]) != 0;
-            if (hasColors || hadColors)
-                Send(now);
-            hadColors = hasColors;
+            Send(now);
         }
     }
 
-    private void ReadAtsrColors(PluginManager manager, BridgeSettings config, long now)
+    private void ReadAtsrColors(PluginManager manager, BridgeSettings config, long now, double brightness)
     {
         if (now >= nextDiscovery)
         {
@@ -119,13 +127,92 @@ public sealed class SimHubPlugin : IDataPlugin
         for (int i = 0; i < layers.Length; i++)
             layers[i] = manager.GetPropertyValue(prefix + AtsrColors.LayerSuffixes[i]) as IList;
 
+        AtsrColors.SetLedColors(packet, layers, config.LedIndices, brightness);
+    }
+
+    private static double ReadBrightness(PluginManager manager)
+    {
         string? value = Convert.ToString(manager.GetPropertyValue(AtsrColors.BrightnessProperty), CultureInfo.InvariantCulture);
-        double brightness = 1;
         if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double percent) &&
             !double.IsNaN(percent) && !double.IsInfinity(percent))
-            brightness = Math.Max(0, Math.Min(1, percent / 100));
+            return Math.Max(0, Math.Min(1, percent / 100));
+        return 1;
+    }
 
-        AtsrColors.SetButtonColors(packet, layers, config.ButtonLedIndices!, brightness);
+    private void ReadControls(UdpClient client, long now)
+    {
+        IPEndPoint source = Destination;
+        try
+        {
+            for (int i = 0; i < 32 && client.Client.Poll(0, SelectMode.SelectRead); i++)
+            {
+                byte[] state = client.Receive(ref source);
+                if (ControlFrame.IsValid(state))
+                    Volatile.Write(ref controls, new ControlSnapshot(state, now));
+            }
+        }
+        catch (SocketException ex)
+        {
+            if (ex.SocketErrorCode == SocketError.WouldBlock)
+                return;
+            // A missing receiver can produce an ICMP error on the connected socket.
+            Volatile.Write(ref controls, null);
+        }
+    }
+
+    private byte[]? CurrentControls(long now)
+    {
+        ControlSnapshot? snapshot = Volatile.Read(ref controls);
+        return snapshot != null && now - snapshot.ReceivedAt <= 500 ? snapshot.Packet : null;
+    }
+
+    private int ControlValue(int offset)
+    {
+        byte value = CurrentControls(clock.ElapsedMilliseconds)?[offset] ?? ControlFrame.Unknown;
+        return value == ControlFrame.Unknown ? -1 : value;
+    }
+
+    private int SwitchValue(int offset, byte flag)
+    {
+        int state = ControlValue(offset);
+        return state < 0 ? -1 : (state & flag) != 0 ? 1 : 0;
+    }
+
+    private void RegisterControlProperties(PluginManager manager)
+    {
+        string[] names = { "Left", "Right", "Bottom" };
+        for (int i = 0; i < ButtonFrame.RotaryCount; i++)
+        {
+            int offset = ControlFrame.RotaryOffset(i);
+            manager.AttachDelegate($"Rotary{names[i]}Position", typeof(SimHubPlugin),
+                () => ControlValue(offset + 1) + 1, "Rotary position (1–12, 0 when unknown).");
+            manager.AttachDelegate($"Rotary{names[i]}Mode", typeof(SimHubPlugin),
+                () => ControlValue(offset), "Rotary mode (0 incremental, 1 position based, 2 position pulse, -1 when unknown).");
+        }
+
+        for (int i = 0; i < ButtonFrame.SwitchCount; i++)
+        {
+            int offset = ControlFrame.HeaderSize + i;
+            string prefix = $"Switch{names[i]}";
+            manager.AttachDelegate(prefix + "Minus", typeof(SimHubPlugin),
+                () => SwitchValue(offset, ControlFrame.Minus), "Inward switch input (1 active, 0 inactive, -1 when unknown).");
+            manager.AttachDelegate(prefix + "Plus", typeof(SimHubPlugin),
+                () => SwitchValue(offset, ControlFrame.Plus), "Outward switch input (1 active, 0 inactive, -1 when unknown).");
+            manager.AttachDelegate(prefix + "Mode", typeof(SimHubPlugin),
+                () => SwitchValue(offset, ControlFrame.Latched), "Switch mode (0 push, 1 latched, -1 when unknown).");
+        }
+    }
+
+    private sealed class ControlSnapshot
+    {
+        public ControlSnapshot(byte[] packet, long receivedAt)
+        {
+            Packet = packet;
+            ReceivedAt = receivedAt;
+        }
+
+        public byte[] Packet { get; }
+        public long ReceivedAt { get; }
     }
 
     private static string Normalize(string name) =>
@@ -135,14 +222,14 @@ public sealed class SimHubPlugin : IDataPlugin
     {
         try
         {
-            sender!.Send(packet, packet.Length, Destination);
+            sender!.Send(packet, packet.Length);
         }
         catch (SocketException ex)
         {
             if (now >= nextSendWarning)
             {
                 nextSendWarning = now + 5000;
-                SimHub.Logging.Current.Warn("OpenRace could not send button colors to localhost.", ex);
+                SimHub.Logging.Current.Warn("OpenRace could not send LED colors to localhost.", ex);
             }
         }
     }
@@ -158,6 +245,7 @@ public sealed class SimHubPlugin : IDataPlugin
             Send(clock.ElapsedMilliseconds);
             sender.Dispose();
             sender = null;
+            Volatile.Write(ref controls, null);
         }
     }
 }

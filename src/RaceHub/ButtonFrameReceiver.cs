@@ -30,9 +30,10 @@ internal sealed class ButtonFrameReceiver : IDisposable
 
     internal IPEndPoint LocalEndpoint => (IPEndPoint)socket.Client.LocalEndPoint!;
 
-    public void ReadPending()
+    public IPEndPoint? ReadPending()
     {
         byte[]? newest = null;
+        IPEndPoint? replyTo = null;
         IPEndPoint remote = new IPEndPoint(IPAddress.Any, 0);
         try
         {
@@ -40,23 +41,42 @@ internal sealed class ButtonFrameReceiver : IDisposable
             {
                 byte[] packet = socket.Receive(ref remote);
                 if (IPAddress.IsLoopback(remote.Address) && ButtonFrame.IsValid(packet))
+                {
                     newest = packet;
+                    replyTo = packet.Length == ButtonFrame.Size ? remote : null;
+                }
             }
         }
-        catch (SocketException ex) when (ex.SocketErrorCode == SocketError.WouldBlock)
+        catch (SocketException ex) when (ex.SocketErrorCode == SocketError.WouldBlock ||
+            ex.SocketErrorCode == SocketError.ConnectionReset)
         {
-            // The non-blocking socket has no more data.
+            // A departed SimHub client can generate an ICMP error when we reply.
         }
 
         if (newest != null)
             Volatile.Write(ref latest, new ReceivedFrame(newest, Stopwatch.GetTimestamp()));
+
+        return replyTo;
+    }
+
+    public void Reply(byte[] packet, IPEndPoint destination)
+    {
+        try
+        {
+            socket.Send(packet, packet.Length, destination);
+        }
+        catch (SocketException ex) when (ex.SocketErrorCode == SocketError.WouldBlock ||
+            ex.SocketErrorCode == SocketError.ConnectionReset)
+        {
+            // SimHub will request another snapshot with its next frame.
+        }
     }
 
     public byte[]? GetActivePacket()
     {
         ReceivedFrame? frame = Volatile.Read(ref latest);
         if (frame == null || Stopwatch.GetTimestamp() - frame.Timestamp > FrameTimeout ||
-            (frame.Packet[4] | frame.Packet[5]) == 0)
+            !ButtonFrame.HasColors(frame.Packet))
             return null;
 
         return frame.Packet;

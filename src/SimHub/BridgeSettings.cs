@@ -15,6 +15,16 @@ internal sealed class BridgeSettings
     [DataMember]
     public int[]? ButtonLedIndices { get; set; }
 
+    // ATSR indices for the four switch sides and the three rotary zones.
+    [DataMember]
+    public int[]? AuxLedIndices { get; set; }
+
+    [DataMember]
+    public string?[]? SwitchActiveColors { get; set; }
+
+    [DataMember]
+    public string?[]?[]? RotaryPositionColors { get; set; }
+
     [DataMember]
     public int TestButton { get; set; }
 
@@ -22,6 +32,9 @@ internal sealed class BridgeSettings
     public string? TestColor { get; set; }
 
     public uint ParsedTestColor { get; private set; }
+    public int[] LedIndices { get; private set; } = null!;
+    public uint?[]? ActiveSwitchColors { get; private set; }
+    public uint?[]?[]? PositionColors { get; private set; }
 
     public static BridgeSettings Load(string path)
     {
@@ -32,6 +45,7 @@ internal sealed class BridgeSettings
             File.WriteAllText(path, "{\n" +
                 "  \"AtsrDevice\": \"\",\n" +
                 "  \"ButtonLedIndices\": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],\n" +
+                "  \"AuxLedIndices\": [10, 11, 12, 13, 14, 15, 16],\n" +
                 "  \"TestButton\": 0,\n" +
                 "  \"TestColor\": \"#004080\"\n" +
                 "}\n");
@@ -46,8 +60,28 @@ internal sealed class BridgeSettings
             Array.Exists(indices, index => index < -1))
             throw new InvalidDataException("ButtonLedIndices must contain 10 entries, each -1 or a zero-based ATSR LED index.");
 
-        if (settings.TestButton < 0 || settings.TestButton > ButtonFrame.ButtonCount)
-            throw new InvalidDataException("TestButton must be 0 (ATSR) or a button slot from 1 to 10.");
+        int auxCount = ButtonFrame.LedCount - ButtonFrame.ButtonCount;
+        int[]? aux = settings.AuxLedIndices;
+        if (aux != null && (aux.Length != auxCount || Array.Exists(aux, index => index < -1)))
+            throw new InvalidDataException("AuxLedIndices must contain 7 entries, each -1 or a zero-based ATSR LED index.");
+        int[] ledIndices = new int[ButtonFrame.LedCount];
+        Array.Copy(indices, ledIndices, indices.Length);
+        for (int i = 0; i < auxCount; i++)
+            ledIndices[ButtonFrame.ButtonCount + i] = aux?[i] ?? -1;
+        settings.LedIndices = ledIndices;
+
+        settings.ActiveSwitchColors = ParseColors(settings.SwitchActiveColors, ButtonFrame.SwitchLedCount, "SwitchActiveColors");
+        if (settings.RotaryPositionColors != null)
+        {
+            if (settings.RotaryPositionColors.Length != ButtonFrame.RotaryCount)
+                throw new InvalidDataException("RotaryPositionColors must contain 3 rows, in left, right, bottom order.");
+
+            settings.PositionColors = Array.ConvertAll(settings.RotaryPositionColors,
+                row => ParseColors(row, ButtonFrame.RotaryPositions, "RotaryPositionColors row"));
+        }
+
+        if (settings.TestButton < 0 || settings.TestButton > ButtonFrame.LedCount)
+            throw new InvalidDataException("TestButton must be 0 (ATSR) or an LED slot from 1 to 17.");
 
         if (settings.TestButton > 0)
         {
@@ -58,5 +92,56 @@ internal sealed class BridgeSettings
 
         settings.AtsrDevice = settings.AtsrDevice?.Trim();
         return settings;
+    }
+
+    private static uint?[]? ParseColors(string?[]? colors, int count, string name)
+    {
+        if (colors == null)
+            return null;
+        if (colors.Length != count)
+            throw new InvalidDataException($"{name} must contain {count} colors or null entries.");
+
+        var parsed = new uint?[count];
+        for (int i = 0; i < count; i++)
+        {
+            if (colors[i] == null)
+                continue;
+            if (!AtsrColors.TryParse(colors[i], out uint color) || (color >> 24) != 255)
+                throw new InvalidDataException($"{name} must use opaque RGB colors such as #004080 or null.");
+            parsed[i] = color;
+        }
+        return parsed;
+    }
+
+    public void ApplyControlColors(byte[] packet, byte[] controls, double brightness)
+    {
+        for (int i = 0; i < ButtonFrame.SwitchLedCount; i++)
+        {
+            byte state = controls[ControlFrame.HeaderSize + i / 2];
+            uint? color = ActiveSwitchColors?[i];
+            if (state != ControlFrame.Unknown && (state & (1 << (i % 2))) != 0 && color.HasValue)
+                SetFeedbackColor(packet, ButtonFrame.ButtonCount + i, color.Value, brightness);
+        }
+
+        for (int i = 0; i < ButtonFrame.RotaryCount; i++)
+        {
+            int position = controls[ControlFrame.RotaryOffset(i) + 1];
+            if (position == ControlFrame.Unknown)
+                continue;
+            uint? color = PositionColors?[i]?[position];
+            if (color.HasValue)
+                SetFeedbackColor(packet, ButtonFrame.FirstRotary + i, color.Value, brightness);
+        }
+    }
+
+    private void SetFeedbackColor(byte[] packet, int slot, uint color, double brightness)
+    {
+        if (LedIndices[slot] < 0)
+            return;
+
+        ButtonFrame.SetColor(packet, slot,
+            (byte)Math.Round(((color >> 16) & 255) * brightness),
+            (byte)Math.Round(((color >> 8) & 255) * brightness),
+            (byte)Math.Round((color & 255) * brightness));
     }
 }

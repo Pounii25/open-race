@@ -48,6 +48,7 @@ public static class RaceHubPreloader
         try
         {
             LedAssemblyPatch.Apply(assembly.MainModule);
+            LedAssemblyPatch.ApplyStatusCallback(assembly.MainModule);
             workingDirectory = directory;
         }
         catch

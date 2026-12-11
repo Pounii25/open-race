@@ -15,6 +15,7 @@ using (var output = new MemoryStream())
 {
     string[] assemblyReferences = app.MainModule.AssemblyReferences.Select(reference => reference.FullName).ToArray();
     LedAssemblyPatch.Apply(app.MainModule);
+    LedAssemblyPatch.ApplyStatusCallback(app.MainModule);
     app.Write(output);
     output.Position = 0;
     using var patched = AssemblyDefinition.ReadAssembly(output);
@@ -27,6 +28,12 @@ using (var output = new MemoryStream())
     int originalColor = Array.FindIndex(calls, call => call.Name == "SetColor" && call.DeclaringType.Name == "HIO_LED");
     int send = Array.FindIndex(calls, call => call.Name == "SendDataNoRead");
     Require(originalColor >= 0 && hook > originalColor && send > hook, "Hook must sit between RaceHub color assignment and USB send.");
+    TypeDefinition displayService = patched.MainModule.GetType(RaceHubHook.DisplayWheelServiceType);
+    var statusCalls = displayService.Methods.Single(candidate => candidate.Name == "GetStatusPacket").Body.Instructions
+        .Where(instruction => instruction.Operand is MethodReference)
+        .Select(instruction => ((MethodReference)instruction.Operand).Name).ToArray();
+    int check = Array.IndexOf(statusCalls, "CheckAndLogStatusPacketErrors");
+    Require(check >= 0 && Array.IndexOf(statusCalls, "Invoke") > check, "Observe the status after RaceHub accepts it.");
     Require(patched.MainModule.AssemblyReferences.Select(reference => reference.FullName).SequenceEqual(assemblyReferences),
         "The hook must avoid new assembly dependencies.");
 }
@@ -35,6 +42,7 @@ Require(File.ReadAllBytes(args[0]).SequenceEqual(original), "The installed RaceH
 using var fixture = AssemblyDefinition.ReadAssembly(Assembly.GetExecutingAssembly().Location);
 using var patchedFixture = new MemoryStream();
 LedAssemblyPatch.Apply(fixture.MainModule);
+LedAssemblyPatch.ApplyStatusCallback(fixture.MainModule);
 fixture.Write(patchedFixture);
 Assembly loaded;
 string originalDirectory = Environment.CurrentDirectory;
@@ -75,6 +83,18 @@ Require(((int[])sendColors.Invoke(instance, null)!).SequenceEqual(new[] { 42, 11
     "Apply exactly one override ahead of output.");
 callback.SetValue(null, null);
 Require(((int[])sendColors.Invoke(instance, null)!).SequenceEqual(new[] { 10, 11 }), "Return to the original output after clearing the hook.");
+
+Type statusService = loaded.GetType(RaceHubHook.DisplayWheelServiceType, throwOnError: true)!;
+object statusInstance = Activator.CreateInstance(statusService)!;
+var statusCallback = statusService.GetField(RaceHubHook.StatusCallbackField, BindingFlags.Static | BindingFlags.NonPublic)!;
+var getStatus = statusService.GetMethod("GetStatusPacket")!;
+int statusCallsReceived = 0;
+statusCallback.SetValue(null, new Action<object>(_ => statusCallsReceived++));
+getStatus.Invoke(statusInstance, null);
+Require(statusCallsReceived == 0, "Skip the callback when status is unavailable.");
+statusService.GetProperty("HasStatus")!.SetValue(statusInstance, true);
+getStatus.Invoke(statusInstance, null);
+Require(statusCallsReceived == 1, "Observe each successful wheel status.");
 
 Console.WriteLine("Passed shipped RaceHub patch validation and in-memory callback execution.");
 

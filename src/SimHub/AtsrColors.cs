@@ -10,7 +10,7 @@ internal static class AtsrColors
     public const string BrightnessProperty = "ATSRHubMain.NM_Brightness";
     public static readonly string[] LayerSuffixes = { "_Background", "_Layer1", "_Layer2", "_Layer3" };
 
-    public static void SetButtonColors(byte[] packet, IList?[] layers, int[] mapping, double brightness)
+    public static void SetLedColors(byte[] packet, IList?[] layers, int[] mapping, double brightness)
     {
         for (int slot = 0; slot < mapping.Length; slot++)
         {

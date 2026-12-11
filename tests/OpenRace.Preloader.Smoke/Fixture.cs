@@ -27,4 +27,20 @@ namespace Race_Hub_Scripts.Services.SteeringWheel
             return _steeringWheel.Select(led => led.Color).ToArray();
         }
     }
+
+    public sealed class SteeringWheelWithDisplayCommunicationService
+    {
+        private readonly object _steeringWheel = new();
+        public bool HasStatus { get; set; }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void GetStatusPacket()
+        {
+            if (HasStatus)
+                CheckAndLogStatusPacketErrors();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void CheckAndLogStatusPacketErrors() => System.GC.KeepAlive(_steeringWheel);
+    }
 }

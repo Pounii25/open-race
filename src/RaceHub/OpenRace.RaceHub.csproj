@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
-    <Version>0.1.3</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/ButtonFrame.cs" Link="ButtonFrame.cs" />
+    <Compile Include="../Shared/ControlFrame.cs" Link="ControlFrame.cs" />
     <Compile Include="../Shared/RaceHubHook.cs" Link="RaceHubHook.cs" />
     <Reference Include="Assembly-CSharp" HintPath="$(RaceHubManagedDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(RaceHubManagedDir)/UnityEngine.dll" Private="false" />
