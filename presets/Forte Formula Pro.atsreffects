@@ -1,0 +1,368 @@
+{
+  "deviceName": "Steering Wheel_Effect",
+  "presetName": "Default (1)",
+  "version": "2.4.0.0",
+  "deviceSettings": {
+    "PresetSettings": {
+      "SelectedGame": 0,
+      "IsAbsoluteDefault": false,
+      "IsDefaultForGame": false,
+      "SelectedCars": []
+    },
+    "ColorSettings": {
+      "Color_Spotter": "#FFFF4500",
+      "Color_ABS": "#FFFFFF00",
+      "Color_TC": "#FFFF00FF",
+      "Color_Redline": "#FFFF0000",
+      "Color_LowFuel": "#FFFF0000",
+      "Color_Thumb": "#FFFFFF00",
+      "Color_Incident": "#FFFF0000",
+      "GlobalTC": true,
+      "GlobalABS": true,
+      "GlobalSpotter": true,
+      "GlobalRedlineFlash": true,
+      "GlobalFlag": true,
+      "GlobalLowFuel": true
+    },
+    "GeneralSettings": {
+      "Background": true,
+      "BackgroundIdle": true,
+      "IdleLights": true,
+      "ShutdownAnimation": true,
+      "StartupAnimation": true,
+      "NightMode": true,
+      "PitLimiter": true,
+      "ThumbEncoderAnimations": true,
+      "AmbientNightModeOverride": true,
+      "PerEncoderModes": false,
+      "EncoderMode": 1,
+      "EncoderValueStart": 0
+    },
+    "ButtonSettings": {
+      "MainFunction": [
+        "Left Indicator",
+        "Right Indicator",
+        "Overtake/P2P",
+        "Headlight Flash",
+        "Headlight",
+        "Ignition",
+        "Wiper",
+        "Press",
+        "Press",
+        "Pit Limiter",
+        "Press",
+        "Press",
+        "Starter",
+        "Press"
+      ],
+      "EffectColors": [
+        "#FF0000FF",
+        "#FF0000FF",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FF0000FF",
+        "#FF0000FF",
+        "#FFFF0000",
+        "#FF0000FF",
+        "#FF0000FF",
+        "#FFFF0000",
+        "#FF0000FF"
+      ],
+      "PushFunction": [
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect",
+        "No Effect"
+      ],
+      "PushColors": [
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000"
+      ],
+      "ABSAlert": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "TCAlert": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "SpotterLeft": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "SpotterRight": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "FlagWarnings": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "RedlineFlash": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "PitLimiterAnimation": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "LowFuelAlert": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "LiftAndCoast": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "EncoderRotation": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "EncoderModes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "ReverseLEDOrder": false
+    },
+    "EncoderSettings": {
+      "MainFunction": [
+        "Single Pulse",
+        "Single Pulse",
+        "Single Pulse"
+      ],
+      "EffectColors": [
+        "#FF0000FF",
+        "#FF0000FF",
+        "#FF0000FF"
+      ],
+      "PushFunction": [
+        "No Effect",
+        "No Effect",
+        "No Effect"
+      ],
+      "PushColors": [
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000"
+      ],
+      "ABSAlert": [
+        false,
+        false,
+        false
+      ],
+      "TCAlert": [
+        false,
+        false,
+        false
+      ],
+      "SpotterLeft": [
+        false,
+        false,
+        false
+      ],
+      "SpotterRight": [
+        false,
+        false,
+        false
+      ],
+      "FlagWarnings": [
+        false,
+        false,
+        false
+      ],
+      "RedlineFlash": [
+        false,
+        false,
+        false
+      ],
+      "PitLimiterAnimation": [
+        false,
+        false,
+        false
+      ],
+      "LowFuelAlert": [
+        false,
+        false,
+        false
+      ],
+      "LiftAndCoast": [
+        false,
+        false,
+        false
+      ],
+      "EncoderRotation": [
+        0,
+        0,
+        0
+      ],
+      "EncoderModes": [
+        1,
+        1,
+        1
+      ],
+      "ReverseLEDOrder": false
+    },
+    "AuxiliarySettings": null,
+    "TelemetrySettings": null,
+    "Telemetry2Settings": null,
+    "ToggleSettings": null,
+    "RPMSettings": null
+  }
+}

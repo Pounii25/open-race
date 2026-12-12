@@ -1,0 +1,90 @@
+{
+  "deviceName": "Steering Wheel_CustomTheme",
+  "presetName": "Default",
+  "version": "2.4.0.0",
+  "deviceSettings": {
+    "CustomThemeIndex": 1,
+    "GradientColors": [
+      "#FFFF0000",
+      "#FFFF0000",
+      "#FFFF0000"
+    ],
+    "Mode": 0,
+    "LastModified": "2026-12-12T00:22:28.4503983+01:00",
+    "AuxiliaryColors": null,
+    "ButtonColors": {
+      "CustomThemeIndex": 0,
+      "CustomColors": [
+        "#00FFFFFF",
+        "#00FFFFFF",
+        "#FF008000",
+        "#FFFFFFFF",
+        "#FFFFFFFF",
+        "#FF008000",
+        "#FFFFFFFF",
+        "#00FFFFFF",
+        "#00FFFFFF",
+        "#FFFF0000",
+        "#FFFFFFFF",
+        "#FFF0F8FF",
+        "#FFFF0000",
+        "#FFFFFFFF"
+      ],
+      "GradientColors": [
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000"
+      ]
+    },
+    "ToggleColors": null,
+    "TelemetryColors": null,
+    "Telemetry2Colors": null,
+    "RPMColors": null,
+    "EncoderColors": {
+      "IndividualGradientColors": [
+        [
+          "#FFFF0000",
+          "#FFFF0000",
+          "#FFFF0000"
+        ],
+        [
+          "#FFFF0000",
+          "#FFFF0000",
+          "#FFFF0000"
+        ],
+        [
+          "#FFFF0000",
+          "#FFFF0000",
+          "#FFFF0000"
+        ]
+      ],
+      "IndividualCustomColors": [
+        [
+          "#FFFF0000"
+        ],
+        [
+          "#FFFF0000"
+        ],
+        [
+          "#FFFF0000"
+        ]
+      ],
+      "ColorModes": [
+        0,
+        0,
+        0
+      ],
+      "CustomThemeIndex": 0,
+      "CustomColors": [
+        "#FF008000",
+        "#FFFF0000",
+        "#FFFFFFFF"
+      ],
+      "GradientColors": [
+        "#FFFF0000",
+        "#FFFF0000",
+        "#FFFF0000"
+      ]
+    }
+  }
+}
