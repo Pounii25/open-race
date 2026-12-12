@@ -17,6 +17,12 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Set-RaceHubEleva
 
 Dopo la rimozione puoi riattivare **Avvia con Windows** in RaceHub. Per configurare o riparare soltanto l'attività, disattiva di nuovo **Avvia con Windows** dalle impostazioni di RaceHub, chiudi l'app anche dall'area di notifica ed esegui lo stesso comando senza `-Remove`. Se l'installazione è in un percorso personalizzato, aggiungi `-RaceHubExecutable 'D:\percorso\Build\RaceHub™.exe'`. Dopo il prossimo accesso a Windows, verifica che RaceHub parta e che gli effetti ATSR funzionino sui pulsanti.
 
+## Third-party software
+This application downloads BepInEx 5.4.23.6 from its official releases.
+
+BepInEx is a separate project, copyright its respective authors,
+and is available under the MIT License: [BepInEx](https://github.com/BepInEx/BepInEx/blob/v5.4.23.6/LICENSE)
+
 ## Installazione su Windows
 
 Usa il pacchetto compilato **OpenRace-Windows.zip** (se hai il sorgente, genera lo ZIP seguendo [Build e verifica offline](#build-e-verifica-offline)). 
