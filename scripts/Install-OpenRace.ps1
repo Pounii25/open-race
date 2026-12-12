@@ -503,7 +503,7 @@ function Show-SimHubSetup {
     in the top-right corner of that page. Under Wheel ATSR layout, select
     the name you gave the profile in Device Hub. Click Apply and verify
     the same name appears under Active ATSR layout.
-    If test mode is on, see «Prima prova» in the README to restore the ATSR source.
+    If test mode is on, see "First test" in the README to restore the ATSR source.
 
     To test a physical LED, assign Pit Limiter to one button in the ATSR editor.
     In iRacing, use a car with a pit limiter and watch the button LED as you
@@ -550,7 +550,7 @@ function Show-SimHubSetup {
     nel menu Lingua in alto a destra. In Layout ATSR del volante scegli il nome
     assegnato al profilo nel Device Hub. Premi Applica e verifica che lo stesso
     nome compaia in Layout ATSR in lettura. Se compare la modalità test, segui
-    la sezione Prima prova del README per tornare alla sorgente ATSR.
+    la sezione "First test" del README per tornare alla sorgente ATSR.
 
     Per provare un LED fisico, assegna Pit Limiter a un singolo pulsante
     nell’editor ATSR. In iRacing usa un’auto con limitatore e controlla il LED

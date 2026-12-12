@@ -36,6 +36,7 @@ RaceHub.Common.ps1
 Set-RaceHubElevatedStartup.ps1
 Diagnose-RaceHub.ps1
 README.md
+LICENSE
 RaceHub/BepInEx/patchers/OpenRace.RaceHub.Preloader.dll
 RaceHub/BepInEx/plugins/OpenRace.RaceHub.dll
 SimHub/OpenRace.SimHub.dll

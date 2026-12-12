@@ -9,6 +9,7 @@ if (Test-Path -LiteralPath $zip) { throw "File gia esistente: $zip" }
 
 $files = [ordered]@{
     'README.md' = 'README.md'
+    'LICENSE' = 'LICENSE'
     'scripts/Install-OpenRace.ps1' = 'Install-OpenRace.ps1'
     'scripts/RaceHub.Common.ps1' = 'RaceHub.Common.ps1'
     'scripts/Set-RaceHubElevatedStartup.ps1' = 'Set-RaceHubElevatedStartup.ps1'
