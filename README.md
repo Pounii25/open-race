@@ -43,7 +43,7 @@ ATSR/Forte Formula Pro.atsreffects
 ATSR/Forte Formula Pro.atsrcustom
 ```
 
-Serve **RaceHub 4.5.2**, **SimHub** e **ATSR-Hub EVO**. Il pacchetto contiene i preset per ATSR-Hub EVO 2.4.0. Durantel'installazione verrà scaricato BepInEx 5.4.23.6 Windows x64 da github. [ATSR-Hub EVO](https://github.com/ATSR-Alex/ATSR-Hub-EVO/releases/tag/v2.4.0) · [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
+Serve **RaceHub 4.5.2**, **SimHub** e **ATSR-Hub EVO**. Il pacchetto contiene i preset per ATSR-Hub EVO 2.4.0. Durante l'installazione verrà scaricato BepInEx 5.4.23.6 Windows x64 da github. [ATSR-Hub EVO](https://github.com/ATSR-Alex/ATSR-Hub-EVO/releases/tag/v2.4.0) · [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
 
 Apri **Windows PowerShell** a 64 bit con i privilegi normali. Spostati nella cartella estratta. Se hai scaricato il pacchetto da una fonte attendibile, sblocca gli script ed esegui l'installer.
 
