@@ -1,33 +1,34 @@
 # OpenRace Asetek
 
-Asetek dice che puoi usare Simhub solamente per i led RPM e bandiere, io ho detto NO!
-OpenRace controlla **17 zone RGB del Forte Formula Pro**. Hai dieci pulsanti, quattro lati dei due switch e tre rotary. Ogni rotary appare in ATSR come una zona RGB e riceve lo stesso colore sui suoi quattro LED fisici. Il plugin SimHub legge i colori dell'editor di ATSR-Hub EVO e li passa al bridge RaceHub, che li inserisce nei dati già diretti al volante. Il dispositivo Asetek ufficiale gestisce dashboard, RPM e bandiere.
+Asetek says you can only use SimHub for the RPM and flag LEDs. I said NO!
+OpenRace controls **17 RGB zones on the Forte Formula Pro**. These cover ten buttons, both sides of two switches, and three rotary knobs. Each rotary appears as one RGB zone in ATSR, and all four of its physical LEDs receive the same color. The SimHub plugin reads colors from the ATSR-Hub EVO editor and sends them to the RaceHub bridge, which adds them to the data already being sent to the wheel. The official Asetek device handles the dashboard, RPM LEDs, and flag LEDs.
 
-## Avvio automatico di RaceHub con privilegi elevati
+## Start RaceHub with elevated privileges at sign-in
 
-Su Windows 11 con RaceHub 4.5.2 abbiamo verificato un caso in cui, dopo il login, RaceHub riconosceva il Forte Formula Pro ma i LED dei pulsanti continuavano a seguire gli effetti di RaceHub. Sullo stesso `Build\RaceHub™.exe`, il doppio clic riproduceva il problema e **Esegui come amministratore** ripristinava gli effetti ATSR. L'opzione **Avvia con Windows** lancia l'eseguibile diretto. Il collegamento che passa per `RaceHubElevater.exe` richiede invece l'elevazione tramite UAC.
+On Windows 11 with RaceHub 4.5.2, we reproduced a case where RaceHub recognized the Forte Formula Pro after sign-in, but the button LEDs continued to use RaceHub effects. Double-clicking the same `Build\RaceHub™.exe` reproduced the issue. Selecting **Run as administrator** restored the ATSR effects. The **Start with Windows** option launches the executable directly. The shortcut that uses `RaceHubElevater.exe` requests elevation through UAC.
 
-L'attività pianificata riproduce l'avvio elevato al login dell'utente ed è stata verificata dopo un riavvio del PC. UAC resta attivo. [Privilegi delle attività pianificate](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskprincipal)
+The scheduled task starts RaceHub with elevated privileges when the user signs in. We verified this after restarting the PC. UAC remains enabled. [Scheduled task privileges](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskprincipal)
 
-**L'installer configura già l'attività**. Per rimuoverla apri **Windows PowerShell come amministratore** nella sessione dello stesso account del simulatore e, dalla cartella estratta, esegui:
+**The installer sets up the scheduled task.** To remove it, sign in with the same account you use for your simulator, open **Windows PowerShell as administrator**, and run the following command from the extracted folder.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Set-RaceHubElevatedStartup.ps1 -Remove
 ```
 
-Dopo la rimozione puoi riattivare **Avvia con Windows** in RaceHub. Per configurare o riparare soltanto l'attività, disattiva di nuovo **Avvia con Windows** dalle impostazioni di RaceHub, chiudi l'app anche dall'area di notifica ed esegui lo stesso comando senza `-Remove`. Se l'installazione è in un percorso personalizzato, aggiungi `-RaceHubExecutable 'D:\percorso\Build\RaceHub™.exe'`. Dopo il prossimo accesso a Windows, verifica che RaceHub parta e che gli effetti ATSR funzionino sui pulsanti.
+After removing the task, you can re-enable **Start with Windows** in RaceHub. To set up or repair just the scheduled task, turn off **Start with Windows** again in RaceHub settings, exit the app from the system tray, and run the same command without `-Remove`. For a custom installation path, add `-RaceHubExecutable 'D:\path\to\Build\RaceHub™.exe'`. The next time you sign in to Windows, check that RaceHub starts and that the ATSR effects work on the buttons.
 
 ## Third-party software
+
 This application downloads BepInEx 5.4.23.6 from its official releases.
 
 BepInEx is a separate project, copyright its respective authors,
 and is available under the MIT License: [BepInEx](https://github.com/BepInEx/BepInEx/blob/v5.4.23.6/LICENSE)
 
-## Installazione su Windows
+## Installation on Windows
 
-Usa il pacchetto compilato **OpenRace-Windows.zip** (se hai il sorgente, genera lo ZIP seguendo [Build e verifica offline](#build-e-verifica-offline)). 
+Use the prebuilt **OpenRace-Windows.zip** package. If you have the source code, follow the [build and offline verification instructions](#build-and-offline-verification) to generate the ZIP.
 
-Estrai l'intero pacchetto in una cartella locale. Al suo interno trovi questi file.
+Extract the entire package to a local folder. It contains the following files.
 
 ```text
 Install-OpenRace.ps1
@@ -43,79 +44,80 @@ ATSR/Forte Formula Pro.atsreffects
 ATSR/Forte Formula Pro.atsrcustom
 ```
 
-Serve **RaceHub 4.5.2**, **SimHub** e **ATSR-Hub EVO**. Il pacchetto contiene i preset per ATSR-Hub EVO 2.4.0. Durante l'installazione verrà scaricato BepInEx 5.4.23.6 Windows x64 da github. [ATSR-Hub EVO](https://github.com/ATSR-Alex/ATSR-Hub-EVO/releases/tag/v2.4.0) · [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
+You need **RaceHub 4.5.2**, **SimHub**, and **ATSR-Hub EVO**. The package includes presets for ATSR-Hub EVO 2.4.0. The installer downloads BepInEx 5.4.23.6 for Windows x64 from GitHub. [ATSR-Hub EVO](https://github.com/ATSR-Alex/ATSR-Hub-EVO/releases/tag/v2.4.0) · [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
 
-Apri **Windows PowerShell** a 64 bit con i privilegi normali. Spostati nella cartella estratta. Se hai scaricato il pacchetto da una fonte attendibile, sblocca gli script ed esegui l'installer.
+Open 64-bit **Windows PowerShell** with standard privileges and go to the extracted folder. If you downloaded the package from a trusted source, unblock the scripts and run the installer.
 
 ```powershell
 Get-ChildItem -File -Filter *.ps1 | Unblock-File
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install-OpenRace.ps1
 ```
-## Configurazione guidata in SimHub
 
-1. In **Add/remove features** abilita **OpenRace Asetek** e attiva **Show in left main menu**.
-2. In **ATSR-Hub EVO → Device Hub** importa `ATSR/Forte Formula Pro.atsrdevice` come **Universal Wheel Profile**.
+## Guided setup in SimHub
 
-   Nel preset ogni rotary nasce come encoder semplice, con **una zona RGB condivisa dai quattro LED fisici**. Se imposti una modalità a posizioni in RaceHub, rimane una zona per manopola. Per lasciare l'illuminazione di un rotary a RaceHub, imposta `-1` nella relativa voce di `AuxLedIndices`. Le ultime tre voci sono rotary sinistro, destro e inferiore.
+1. In **Add/remove features**, enable **OpenRace Asetek** and turn on **Show in left main menu**.
+2. In **ATSR-Hub EVO → Device Hub**, import `ATSR/Forte Formula Pro.atsrdevice` as a **Universal Wheel Profile**.
 
-3. **Preset di effetti facoltativo.** Nella pagina del volante in **Device Hub**, apri **Effect Customization** e usa **Import Preset** nel **Preset Manager** per importare `Forte Formula Pro.atsreffects`. Impostalo come predefinito globale oppure assegnalo al gioco o all'auto in uso.
-4. **Tema di colori facoltativo.** Nella scheda **Custom Theme(s)** del volante, usa **Import Preset** per importare `Forte Formula Pro.atsrcustom`. Assegnalo a uno slot **Custom Theme** e seleziona lo stesso slot nella pagina **Color Themes**. [Guida alle schermate ATSR](https://storage.googleapis.com/vrs-media/assets/files/ATSR-Hub-EVO_R295-Setup.pdf#page=9)
-5. Apri **OpenRace Asetek**. In **Layout ATSR del volante**, seleziona il nome assegnato al profilo nel **Device Hub**. Premi **Applica** e verifica che **Layout ATSR in lettura** mostri lo stesso nome (nell'immagine vedrai un'anteprima del profilo applicato). Per provare un LED fisico assegna **Pit Limiter** a un singolo pulsante nell'editor ATSR. In iRacing usa un'auto dotata di limitatore e controlla che il LED del pulsante cambi quando lo attivi e lo disattivi.
+   The preset configures each rotary as a simple encoder with **one RGB zone shared by its four physical LEDs**. If you select a position-based mode in RaceHub, each knob still has one RGB zone. To let RaceHub control a rotary's lighting, set its entry in `AuxLedIndices` to `-1`. The last three entries correspond to the left, right, and bottom rotaries.
 
-### Display, RPM e bandiere (facoltativo)
+3. **Optional effects preset.** Open **Effect Customization** on the wheel's **Device Hub** page. In the **Preset Manager**, use **Import Preset** to import `Forte Formula Pro.atsreffects`. Set it as the global default or assign it to the game or car you are using.
+4. **Optional color theme.** On the wheel's **Custom Theme(s)** tab, use **Import Preset** to import `Forte Formula Pro.atsrcustom`. Assign it to a **Custom Theme** slot and select the same slot on the **Color Themes** page. [ATSR interface guide](https://storage.googleapis.com/vrs-media/assets/files/ATSR-Hub-EVO_R295-Setup.pdf#page=9)
+5. Open **OpenRace Asetek**. In **Wheel ATSR layout**, select the name you gave the profile in the **Device Hub**. Click **Apply** and check that **Active ATSR layout** shows the same name. The wheel image previews the applied profile. To test a physical LED, assign **Pit Limiter** to one button in the ATSR editor. In iRacing, use a car with a pit limiter and check that the button LED changes when you turn the limiter on and off.
 
-In **Devices** di SimHub aggiungi o abilita **Asetek RaceHub LEDs and display** e scegli la dashboard per il volante. Nel **Device Hub** ATSR usa un profilo **Universal DDU**, esporta il suo profilo LED e importalo nella scheda **LEDs** del dispositivo Asetek. In OpenRace, **Layout ATSR RPM e bandiere (solo anteprima)** controlla l'anteprima in quella schermata. Puoi scegliere lì lo stesso layout DDU e premere **Applica**. L'immagine frontale del Forte Formula Pro proviene da RaceHub 4.5.2, Asetek SimSports.
+### Display, RPM, and flags (optional)
 
-## Diagnostica di RaceHub
+In SimHub's **Devices** section, add or enable **Asetek RaceHub LEDs and display** and choose a dashboard for the wheel. In the ATSR **Device Hub**, use a **Universal DDU** profile, export its LED profile, and import that file on the Asetek device's **LEDs** tab. In OpenRace, **RPM and flag ATSR layout (preview only)** controls the preview on that page. You can select the same DDU layout there and click **Apply**. The front-view image of the Forte Formula Pro comes from Asetek SimSports' RaceHub 4.5.2.
 
-Con RaceHub aperto, da PowerShell nella cartella estratta esegui:
+## RaceHub diagnostics
+
+With RaceHub running, open PowerShell in the extracted folder and run the diagnostic script.
 
 ```powershell
 .\Diagnose-RaceHub.ps1
 ```
 
-Puoi anche indicare il percorso dell'installazione o dell'eseguibile se Windows non mostra il percorso del processo:
+If Windows does not show the process path, you can specify the installation folder or executable path.
 
 ```powershell
-.\Diagnose-RaceHub.ps1 -RaceHubDirectory 'C:\percorso\di\RaceHub'
+.\Diagnose-RaceHub.ps1 -RaceHubDirectory 'C:\path\to\RaceHub'
 ```
 
-Lo script legge il percorso del processo, l'impronta SHA-256 della DLL di RaceHub, la presenza dei file di BepInEx e le ultime righe dei log. Puoi usare gli stessi riferimenti per un controllo manuale:
+The script reports the process path, the SHA-256 hash of the RaceHub DLL, which BepInEx files are present, and the last lines of the logs. You can use the same information to troubleshoot manually.
 
-- Se mancano sia `BepInEx/LogOutput.log` sia `BepInEx/config/BepInEx.cfg`, verifica che i file del loader siano accanto a `UnityPlayer.dll`. Un eventuale `preloader_*.log` nella cartella Unity contiene gli errori di avvio del loader. [Diagnostica ufficiale BepInEx](https://docs.bepinex.dev/articles/user_guide/troubleshooting.html)
-- Se il log riporta `Skipping ... because of process filters` o `HarmonyException` da OpenRace, controlla che entrambe le DLL RaceHub del nuovo ZIP siano presenti. Il log della 0.2.0 mostra `Loading [OpenRace Button LEDs 0.2.0]`.
-- Se il log riporta `OpenRace could not verify the loaded RaceHub assembly metadata`, conserva il log e segui la procedura di ripristino.
-- Se il log riporta `OpenRace LED hook is missing`, controlla la voce `BepInEx/patchers/OpenRace.RaceHub.Preloader.dll` e cerca eventuali errori prima di `Chainloader started`.
-- Se il log riporta `Found SHA-256` oppure lo script indica `different build`, annota l'impronta riportata. Il bridge abilita il controllo solo per la build RaceHub 4.5.2 che è stata verificata.
+- If both `BepInEx/LogOutput.log` and `BepInEx/config/BepInEx.cfg` are missing, check that the loader files are next to `UnityPlayer.dll`. If a `preloader_*.log` file exists in the Unity folder, check it for loader startup errors. [Official BepInEx troubleshooting guide](https://docs.bepinex.dev/articles/user_guide/troubleshooting.html)
+- If the log shows `Skipping ... because of process filters` or an OpenRace `HarmonyException`, check that both RaceHub DLLs from the new ZIP are present. The 0.2.0 log shows `Loading [OpenRace Button LEDs 0.2.0]`.
+- If the log shows `OpenRace could not verify the loaded RaceHub assembly metadata`, save the log and follow the recovery procedure.
+- If the log shows `OpenRace LED hook is missing`, check for `BepInEx/patchers/OpenRace.RaceHub.Preloader.dll` and look for errors before `Chainloader started`.
+- If the log shows `Found SHA-256` or the script reports `different build`, note the reported hash. The bridge enables LED control only for the verified RaceHub 4.5.2 build.
 
-## Prima prova
+## First test
 
-1. Dopo il primo avvio, chiudi SimHub. In `PluginsData/Common/OpenRace.SimHub.json` imposta `"TestButton": 1` e conserva `"TestColor": "#004080"`.
-2. Riavvia SimHub con RaceHub aperto e il volante collegato. Avvia una sessione iRacing per produrre dati di gioco. Il pulsante sinistro più in alto dovrebbe diventare blu mentre dashboard, RPM e bandiere continuano a funzionare. Il log di RaceHub dovrebbe mostrare `OpenRace applied its first LED frame to RaceHub's output`.
-3. Chiudi SimHub e verifica che il pulsante torni al colore gestito da RaceHub. Il bridge rilascia il controllo al primo invio utile e comunque il frame scade dopo mezzo secondo.
-4. Rimetti `"TestButton": 0` e riavvia SimHub. Configura un effetto riconoscibile sul primo pulsante in ATSR e verifica il LED al variare della telemetria.
+1. After the first launch, close SimHub. In `PluginsData/Common/OpenRace.SimHub.json`, set `"TestButton": 1` and keep `"TestColor": "#004080"`.
+2. Restart SimHub with RaceHub running and the wheel connected. Start an iRacing session to generate game telemetry. The top-left button should turn blue while the dashboard, RPM LEDs, and flag LEDs continue to work. The RaceHub log should show `OpenRace applied its first LED frame to RaceHub's output`.
+3. Close SimHub and confirm that the button returns to the color set by RaceHub. The bridge releases control on the next available frame, and the override frame expires after half a second.
+4. Set `"TestButton": 0` again and restart SimHub. Configure a recognizable effect on the first button in ATSR and check that the LED responds to changes in telemetry.
 
-Il log `BepInEx/LogOutput.log` mostra se il bridge è caricato e quali pulsanti ha trovato. Per verificare la sorgente LED, apri **OpenRace Asetek** o cerca `OpenRace` nel log di SimHub per vedere il risultato della ricerca dei layout.
+The `BepInEx/LogOutput.log` file shows whether the bridge loaded and which buttons it found. To check the LED source, open **OpenRace Asetek** or search the SimHub log for `OpenRace` to see the result of layout discovery.
 
-`ButtonLedIndices` elenca un indice ATSR per ciascuno dei dieci pulsanti. Il layout fornito usa gli indici ATSR 0–4 a sinistra e 5–9 a destra, ordinati dall'alto verso il basso. `AuxLedIndices` mappa le altre sette zone. Se riusi un tuo layout con un ordine diverso, cambia i valori. `-1` lascia la zona a RaceHub.
+`ButtonLedIndices` lists one ATSR index for each of the ten buttons. The supplied layout uses ATSR indices 0–4 on the left and 5–9 on the right, ordered from top to bottom. `AuxLedIndices` maps the other seven zones. If you use your own layout with a different order, adjust the values. A value of `-1` leaves the zone under RaceHub control.
 
-| `TestButton` | Zona | Indice ATSR del preset |
+| `TestButton` | Zone | ATSR preset index |
 |---|---|---|
-| 11 | Switch sinistro, lato interno | 10 |
-| 12 | Switch sinistro, lato esterno | 11 |
-| 13 | Switch destro, lato interno | 12 |
-| 14 | Switch destro, lato esterno | 13 |
-| 15 | Rotary sinistro | 14 |
-| 16 | Rotary destro | 15 |
-| 17 | Rotary inferiore | 16 |
+| 11 | Left switch, inner side | 10 |
+| 12 | Left switch, outer side | 11 |
+| 13 | Right switch, inner side | 12 |
+| 14 | Right switch, outer side | 13 |
+| 15 | Left rotary | 14 |
+| 16 | Right rotary | 15 |
+| 17 | Bottom rotary | 16 |
 
-Prova i valori 11, 12 e 15 singolarmente per verificare i due lati dello switch sinistro e il rotary sinistro. Rimetti poi `TestButton` a 0 e usa l'editor ATSR per colori ed effetti telemetrici.
+Try values 11, 12, and 15 one at a time to test both sides of the left switch and the left rotary. Then reset `TestButton` to 0 and use the ATSR editor to configure colors and telemetry effects.
 
-## Colori legati ai comandi
+## Colors based on control state
 
-Per un rotary in modalità **Incremental**, assegna i due input di rotazione nell'editor ATSR se vuoi un effetto allo scatto. Puoi usare gli effetti legati al valore del simulatore per mostrare, ad esempio, il livello del TC quando il gioco lo espone.
+For a rotary in **Incremental** mode, assign both rotation inputs in the ATSR editor to trigger an effect at each detent. You can also use effects tied to telemetry values to display the traction control level when the game exposes it.
 
-Il plugin legge lo stato degli switch da RaceHub e la posizione assoluta dei rotary dai dati del volante elaborati da RaceHub. Puoi aggiungere le seguenti voci al file JSON di SimHub per dare precedenza a un colore quando il lato dello switch è attivo o la manopola è nella posizione scelta.
+The plugin reads switch states from RaceHub and absolute rotary positions from the wheel data RaceHub processes. You can add the following settings to the SimHub JSON file to override the color when a switch side is active or a knob is in the selected position.
 
 ```json
 {
@@ -128,17 +130,17 @@ Il plugin legge lo stato degli switch da RaceHub e la posizione assoluta dei rot
 }
 ```
 
-- `SwitchActiveColors` segue l'ordine degli slot 11–14. In **Push Button** segue la pressione, in **Latched Button** lo stato che RaceHub riceve dal volante.
-- `RotaryPositionColors` contiene una riga per il rotary sinistro, destro e inferiore. Ogni riga contiene 12 colori dalla posizione 1 alla 12. Il colore segue la posizione fisica riportata dal volante in qualsiasi modalità. La corrispondenza in **Incremental** va verificata sulla propria combinazione di firmware e RaceHub.
-- `null` delega il colore ad ATSR. Se lo stato del comando è indisponibile o scade, OpenRace torna al colore di ATSR per quella zona.
+- `SwitchActiveColors` follows the order of slots 11–14. In **Push Button** mode, the color follows the button press. In **Latched Button** mode, it follows the state RaceHub receives from the wheel.
+- `RotaryPositionColors` contains one row each for the left, right, and bottom rotaries. Each row has 12 colors for positions 1 through 12. The color follows the physical position reported by the wheel in any mode. Check the position mapping in **Incremental** mode with your firmware and RaceHub versions.
+- `null` lets ATSR control the color. If the control state is unavailable or expires, OpenRace falls back to the ATSR color for that zone.
 
-Nel pannello delle proprietà di SimHub cerca `SimHubPlugin.RotaryLeftPosition` e `SimHubPlugin.RotaryLeftMode` per confrontare ciò che riceve il plugin con la manopola e la modalità di RaceHub. Posizione 0 e modalità -1 indicano uno stato indisponibile. Le posizioni valide sono 1–12. Le modalità 0, 1 e 2 corrispondono a Incremental, Position Based e Position Pulse. Le stesse proprietà esistono per `RotaryRight` e `RotaryBottom`, e puoi cercare `SwitchLeft` o `SwitchRight` per controllare i due lati degli switch.
+In the SimHub properties panel, search for `SimHubPlugin.RotaryLeftPosition` and `SimHubPlugin.RotaryLeftMode` to compare what the plugin receives with the knob's physical position and its mode in RaceHub. Position 0 and mode -1 indicate unavailable data. Valid positions are 1–12. Modes 0, 1, and 2 correspond to Incremental, Position Based, and Position Pulse. The same properties exist for `RotaryRight` and `RotaryBottom`. Search for `SwitchLeft` or `SwitchRight` to check both sides of each switch.
 
-Per disattivare il prototipo, chiudi i programmi e rimuovi le tre DLL OpenRace dalle rispettive cartelle.
+To disable the prototype, close both applications and remove the three OpenRace DLLs from their respective folders.
 
-## Build e verifica offline
+## Build and offline verification
 
-Servono il .NET SDK 8, le DLL delle installazioni e i file del loader BepInEx indicati sopra.
+You need the .NET 8 SDK, the DLLs from the installed applications, and the BepInEx loader files listed above.
 
 ```powershell
 dotnet build src/SimHub/OpenRace.SimHub.csproj -c Release "-p:SimHubDir=C:/Program Files (x86)/SimHub"
@@ -148,13 +150,13 @@ dotnet run --project tests/OpenRace.Smoke -c Release
 dotnet run --project tests/OpenRace.Preloader.Smoke -c Release "-p:BepInExCoreDir=C:/RaceHub/Build/BepInEx/core" -- "C:/RaceHub/Build/RaceHub™_Data/Managed/Assembly-CSharp.dll"
 ```
 
-Dopo le tre build Release, genera il pacchetto dalla radice del repository:
+After all three Release builds finish, generate the package from the repository root.
 
 ```powershell
 New-Item -ItemType Directory -Force artifacts | Out-Null
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\New-OpenRacePackage.ps1 -OutputPath .\artifacts\OpenRace-Windows.zip
 ```
 
-Distribuisci lo ZIP generato. Contiene le DLL OpenRace, gli script, il README e i preset. Installa i prerequisiti dalle rispettive distribuzioni.
+Distribute the generated ZIP. It contains the OpenRace DLLs, scripts, README, and presets. Install the prerequisites from their respective distributions.
 
-I test verificano il collegamento UDP locale in entrambe le direzioni, i pacchetti della versione precedente, la composizione dei livelli ATSR, la scelta dei colori per stato e la scadenza degli override. Verificano anche il salvataggio del layout con impostazioni legacy, mappature personalizzate e modalità test. Il test del preloader controlla nella DLL di RaceHub il punto d'invio dei LED e quello di ricezione dello stato del volante, quindi esegue le callback in un assembly di prova. Il layout deriva dal prefab Forte Formula Pro incluso in RaceHub 4.5.2.
+The tests cover local UDP communication in both directions, packets from the previous version, ATSR layer compositing, state-based color selection, and override expiration. They also verify that layout settings can be saved with legacy settings, custom mappings, and test mode. The preloader test checks where the RaceHub DLL sends LED data and receives wheel state, then runs the callbacks in a test assembly. The layout is based on the Forte Formula Pro prefab included in RaceHub 4.5.2.
