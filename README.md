@@ -1,7 +1,9 @@
 # OpenRace Asetek
 
-![Forte Formula Pro LEDs in action](docs/media/forte-formula-pro-leds.gif)
-![Forte Formula Pro wheel and dashboard](docs/media/forte-formula-pro-demo.gif)
+<p align="center">
+  <img src="docs/media/forte-formula-pro-leds.gif" alt="Forte Formula Pro LEDs in action">
+  <img src="docs/media/forte-formula-pro-demo.gif" alt="Forte Formula Pro wheel and dashboard">
+</p>
 
 Asetek says you can only use SimHub for the RPM and flag LEDs. I said NO!
 OpenRace controls **17 RGB zones on the Forte Formula Pro**. These cover ten buttons, both sides of two switches, and three rotary knobs. Each rotary appears as one RGB zone in ATSR, and all four of its physical LEDs receive the same color. The SimHub plugin reads colors from the ATSR-Hub EVO editor and sends them to the RaceHub bridge, which adds them to the data already being sent to the wheel. The official Asetek device handles the dashboard, RPM LEDs, and flag LEDs.
