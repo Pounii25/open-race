@@ -2,7 +2,7 @@
 param([string]$RaceHubDirectory)
 
 $ErrorActionPreference = 'Stop'
-$expectedHash = 'F2DCA300E69320AAFDDAD0A74546FB9A44156A49E9D463DB5E1B59A2C978A15E'
+. (Join-Path $PSScriptRoot 'RaceHub.Common.ps1')
 $running = @()
 $folders = @()
 
@@ -23,12 +23,7 @@ if ($RaceHubDirectory) {
     }
 }
 
-$playerFolders = @($folders | ForEach-Object {
-    $_
-    Join-Path $_ 'Build'
-} | Sort-Object -Unique | Where-Object {
-    Test-Path -LiteralPath (Join-Path $_ 'UnityPlayer.dll') -PathType Leaf
-})
+$playerFolders = @(Get-RaceHubPlayerDirectory -Path $folders | Sort-Object -Unique)
 
 if ($playerFolders.Count -eq 0) {
     Write-Output 'Unity player folder not found. Open RaceHub or pass -RaceHubDirectory with its installation folder.'
@@ -38,23 +33,22 @@ if ($playerFolders.Count -eq 0) {
 foreach ($folder in $playerFolders) {
     Write-Output ""
     Write-Output "Unity player folder: $folder"
-    $dataFolders = @(Get-ChildItem -LiteralPath $folder -Directory -Filter '*_Data' | Where-Object {
-        Test-Path -LiteralPath (Join-Path $_.FullName 'Managed/Assembly-CSharp.dll') -PathType Leaf
-    })
-    if ($dataFolders.Count -eq 0) {
-        Write-Output '  No *_Data/Managed/Assembly-CSharp.dll found here.'
+    $players = @(Get-RaceHubPlayer -Path $folder | Where-Object Directory -EQ $folder)
+    if (-not $players.Count) {
+        Write-Output '  No *_Data folder found here.'
     }
-    foreach ($data in $dataFolders) {
-        $stem = $data.Name.Substring(0, $data.Name.Length - '_Data'.Length)
-        $executable = Join-Path $folder "$stem.exe"
-        $managedAssembly = Join-Path $data.FullName 'Managed/Assembly-CSharp.dll'
-        $hash = (Get-FileHash -LiteralPath $managedAssembly -Algorithm SHA256).Hash
-        $status = if ($hash -eq $expectedHash) { 'supported RaceHub 4.5.2 build' } else { 'different build' }
-        Write-Output "  Assembly SHA256: $hash ($status)"
-        if (Test-Path -LiteralPath $executable -PathType Leaf) {
-            Write-Output "  Unity executable: $executable"
+    foreach ($player in $players) {
+        if (Test-Path -LiteralPath $player.Assembly -PathType Leaf) {
+            $hash = Get-RaceHubBuildHash $player.Assembly
+            $status = if ($hash -eq $expectedRaceHubHash) { 'supported RaceHub 4.5.2 build' } else { 'different build' }
+            Write-Output "  Assembly SHA256: $hash ($status)"
         } else {
-            Write-Output "  No executable with the same base name as $($data.Name)."
+            Write-Output "  Missing assembly: $($player.Assembly)"
+        }
+        if (Test-Path -LiteralPath $player.Executable -PathType Leaf) {
+            Write-Output "  Unity executable: $($player.Executable)"
+        } else {
+            Write-Output "  Missing executable: $($player.Executable)"
         }
     }
 

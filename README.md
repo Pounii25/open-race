@@ -4,18 +4,58 @@ OpenRace controlla **17 zone RGB del Forte Formula Pro**. Hai dieci pulsanti, qu
 
 La versione **0.1.3** è stata provata su Windows con RaceHub 4.5.2, Forte Formula Pro e iRacing. Il volante è stato riconosciuto, il test del pulsante blu è riuscito e gli effetti telemetrici hanno funzionato nella prova dell'utente. Il plugin è stato compilato contro SimHub 9.13.11. Il layout è stato preparato per ATSR-Hub EVO 2.4.0.
 
-## Installazione rapida su Windows
+## Installazione su Windows
 
-Prima di iniziare, installa RaceHub 4.5.2, SimHub e ATSR-Hub EVO ed estrai lo ZIP OpenRace.
+Usa il pacchetto compilato **OpenRace-Windows.zip**. Se hai il sorgente, genera lo ZIP seguendo [Build e verifica offline](#build-e-verifica-offline). Lo ZIP dei sorgenti da solo non contiene le DLL. Estrai l'intero pacchetto in una cartella locale. Al suo interno trovi questi file.
 
-1. **Trova RaceHub.** Da Gestione attività usa **Apri percorso file** sul processo RaceHub. Cerca la cartella che contiene `UnityPlayer.dll`, in genere `Build`. Chiudi RaceHub anche dall'area di notifica e chiudi SimHub.
-2. **Installa il bridge.** In quella cartella estrai **BepInEx 5.4.23.6 Windows x64** se manca. `winhttp.dll` e `doorstop_config.ini` vanno accanto a `UnityPlayer.dll`. Poi copia il contenuto della cartella `RaceHub` dello ZIP OpenRace nella stessa cartella, così le due DLL finiscono in `BepInEx/patchers` e `BepInEx/plugins`. [Download BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
-3. **Installa il plugin SimHub.** Copia `SimHub/OpenRace.SimHub.dll` accanto a `SimHubWPF.exe`. Avvia RaceHub e SimHub, poi abilita **OpenRace Asetek** in **Add/remove features**. Attiva **Show in left main menu** per aprire la sua pagina dalla barra laterale.
-4. **Configura ATSR-Hub EVO.** Nel Device Hub apri la configurazione di un volante universale e importa `ATSR/Forte Formula Pro.atsrdevice`. Quando il Device Hub ti chiede il nome, inserisci `Forte Formula Pro`, poi seleziona il layout e assegna gli effetti nell'editor. In iRacing puoi provare **Pit Limiter** su un singolo pulsante di un'auto dotata di limitatore.
+```text
+Install-OpenRace.ps1
+RaceHub.Common.ps1
+Set-RaceHubElevatedStartup.ps1
+Diagnose-RaceHub.ps1
+README.md
+RaceHub/BepInEx/patchers/OpenRace.RaceHub.Preloader.dll
+RaceHub/BepInEx/plugins/OpenRace.RaceHub.dll
+SimHub/OpenRace.SimHub.dll
+ATSR/Forte Formula Pro.atsrdevice
+ATSR/Forte Formula Pro.atsreffects
+ATSR/Forte Formula Pro.atsrcustom
+```
 
-Se hai già fatto il test del pulsante blu, chiudi SimHub, rimetti `"TestButton": 0` in `PluginsData/Common/OpenRace.SimHub.json` e riavvia SimHub per usare i colori di ATSR.
+Servono **Windows x64**, **RaceHub 4.5.2** nella build verificata dal bridge, **SimHub** e **ATSR-Hub EVO** installato nella stessa cartella di SimHub. Il pacchetto contiene i preset per ATSR-Hub EVO 2.4.0. Collega il **Forte Formula Pro**. Se manca BepInEx, serve una connessione a GitHub per scaricare la distribuzione verificata 5.4.23.6 Windows x64. [ATSR-Hub EVO](https://github.com/ATSR-Alex/ATSR-Hub-EVO/releases/tag/v2.4.0) · [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
 
-**Aggiornamento da una versione precedente.** Chiudi RaceHub e SimHub e sostituisci tutte e tre le DLL OpenRace. Importa il preset aggiornato. Per abilitare switch e rotary in una configurazione esistente, aggiungi `"AuxLedIndices": [10, 11, 12, 13, 14, 15, 16]` al file `PluginsData/Common/OpenRace.SimHub.json`. Se durante il ripristino avevi disattivato Doorstop, rimetti `enabled = true` nella sezione `[General]` di `doorstop_config.ini`.
+Apri **Windows PowerShell** a 64 bit nella sessione del simulatore, con i privilegi normali. Spostati nella cartella estratta. Se hai scaricato il pacchetto da una fonte attendibile, sblocca gli script ed esegui l'installer.
+
+```powershell
+Get-ChildItem -File -Filter *.ps1 | Unblock-File
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install-OpenRace.ps1
+```
+
+La prima schermata chiede la lingua dell'installer. Scegli **1** per l'italiano o **2** per l'inglese. La scelta vale anche per le schermate nella finestra elevata. Ai passaggi che richiedono conferma, premi **Invio** per accettare oppure digita **N** e premi **Invio** per interrompere. Durante le fasi 3 e 4 segui la finestra elevata, poi torna alla finestra iniziale per configurare SimHub.
+
+L'installer cerca RaceHub e SimHub nei processi in esecuzione e nelle cartelle standard. Se necessario, chiede la cartella o l'eseguibile. Puoi anche passarli con `-RaceHubPath 'D:\Asetek\RaceHub'` e `-SimHubPath 'D:\SimHub'`.
+
+1. Con RaceHub aperto verifica che mostri **Forte Formula Pro**. In **Impostazioni** disattiva **Avvia con Windows** e conferma nell'installer. **Avvia minimizzato** è facoltativo.
+2. Chiudi RaceHub anche dall'area di notifica, chiudi SimHub e conferma. L'installer ricontrolla i processi prima di copiare.
+3. Conferma UAC con **lo stesso account Windows del simulatore**, che deve poter ottenere privilegi di amministratore. La fase elevata installa BepInEx se serve, copia le tre DLL e conserva la configurazione di BepInEx e `PluginsData/Common/OpenRace.SimHub.json`. Le DLL sostituite vengono salvate in `OpenRace-backups` nella cartella di ciascuna applicazione, fuori da `BepInEx`.
+4. L'installer controlla l'attività di avvio elevato per l'utente corrente. Riusa quella corretta, crea quella mancante o mostra le differenze e chiede conferma per aggiornarla. Avvia RaceHub per una prova. Controlla che il volante sia ancora riconosciuto. L'installer apre SimHub e guida i passaggi seguenti.
+
+Puoi rilanciare lo stesso comando dopo un'interruzione o un aggiornamento. I file già installati vengono riconosciuti e puoi confermare le scelte già fatte nelle applicazioni. Per abilitare switch e rotary in una configurazione precedente che non contiene la mappatura ausiliaria, a SimHub chiuso aggiungi `"AuxLedIndices": [10, 11, 12, 13, 14, 15, 16]` a `PluginsData/Common/OpenRace.SimHub.json`. Se durante il ripristino avevi disattivato Doorstop, rimetti `enabled = true` nella sezione `[General]` di `doorstop_config.ini` a RaceHub chiuso.
+
+## Configurazione guidata in SimHub
+
+1. In **Add/remove features** abilita **ATSR-Hub EVO** e **OpenRace Asetek**. Per OpenRace attiva **Show in left main menu**.
+2. In **ATSR-Hub EVO → Device Hub** importa `ATSR/Forte Formula Pro.atsrdevice` come **Universal Wheel Profile**.
+
+   Nel preset ogni rotary nasce come encoder semplice, con **una zona RGB condivisa dai quattro LED fisici**. Se imposti una modalità a posizioni in RaceHub, rimane una zona per manopola. Per lasciare l'illuminazione di un rotary a RaceHub, imposta `-1` nella relativa voce di `AuxLedIndices`. Le ultime tre voci sono rotary sinistro, destro e inferiore.
+
+3. **Preset di effetti facoltativo.** Nella pagina del volante in **Device Hub**, apri **Effect Customization** e usa **Import Preset** nel **Preset Manager** per importare `Forte Formula Pro.atsreffects`. Impostalo come predefinito globale oppure assegnalo al gioco o all'auto in uso.
+4. **Tema di colori facoltativo.** Nella scheda **Custom Theme(s)** del volante, usa **Import Preset** per importare `Forte Formula Pro.atsrcustom`. Assegnalo a uno slot **Custom Theme** e seleziona lo stesso slot nella pagina **Color Themes**. [Guida alle schermate ATSR](https://storage.googleapis.com/vrs-media/assets/files/ATSR-Hub-EVO_R295-Setup.pdf#page=9)
+5. Apri **OpenRace Asetek**. In **Layout ATSR del volante**, seleziona il nome assegnato al profilo nel **Device Hub**. Premi **Applica** e verifica che **Layout ATSR in lettura** mostri lo stesso nome. Per provare un LED fisico assegna **Pit Limiter** a un singolo pulsante nell'editor ATSR. In iRacing usa un'auto dotata di limitatore e controlla che il LED del pulsante cambi quando lo attivi e lo disattivi.
+
+### Display, RPM e bandiere fisici (facoltativo)
+
+In **Devices** di SimHub aggiungi o abilita **Asetek RaceHub LEDs and display** e scegli la dashboard per il volante. Nel **Device Hub** ATSR usa un profilo **Universal DDU**, esporta il suo profilo LED e importalo nella scheda **LEDs** del dispositivo Asetek. L'utente ha verificato questa combinazione con il Forte Formula Pro. In OpenRace, **Layout ATSR RPM e bandiere (solo anteprima)** controlla l'anteprima. Puoi scegliere lì lo stesso layout DDU e premere **Applica**.
 
 ## Selezionare i layout ATSR in SimHub
 
@@ -35,18 +75,13 @@ Su Windows 11 con RaceHub 4.5.2 abbiamo verificato un caso in cui, dopo il login
 
 L'attività pianificata riproduce l'avvio elevato al login dell'utente ed è stata verificata dopo un riavvio del PC. UAC resta attivo. [Privilegi delle attività pianificate](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskprincipal)
 
-1. In RaceHub disattiva **Avvia con Windows** per evitare un doppio avvio. Puoi usare **Avvia minimizzato**. Chiudi RaceHub anche dall'area di notifica.
-2. Salva lo [script PowerShell per l'avvio elevato](scripts/Set-RaceHubElevatedStartup.ps1) sul PC. Apri **Windows PowerShell come amministratore** con lo stesso account che usi per il simulatore e spostati nella cartella in cui hai salvato lo script.
-3. Esegui lo script per registrare l'attività e avviare subito RaceHub per una prova.
+L'installer configura già l'attività. Per rimuoverla apri **Windows PowerShell come amministratore** nella sessione dello stesso account del simulatore e, dalla cartella estratta, esegui:
 
-   ```powershell
-   Unblock-File -LiteralPath .\Set-RaceHubElevatedStartup.ps1
-   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Set-RaceHubElevatedStartup.ps1
-   ```
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Set-RaceHubElevatedStartup.ps1 -Remove
+```
 
-4. Verifica gli effetti ATSR sui pulsanti. Dopo il prossimo riavvio, verifica che funzionino anche con RaceHub avviato al login.
-
-Se RaceHub è installato in un percorso personalizzato, aggiungi `-RaceHubExecutable 'D:\percorso\Build\RaceHub™.exe'` al comando di installazione. Per rimuovere l'attività, esegui lo stesso comando con `-Remove` e riattiva **Avvia con Windows** in RaceHub se vuoi ripristinare l'avvio integrato.
+Dopo la rimozione puoi riattivare **Avvia con Windows** in RaceHub. Per configurare o riparare soltanto l'attività, disattiva di nuovo **Avvia con Windows** dalle impostazioni di RaceHub, chiudi l'app anche dall'area di notifica ed esegui lo stesso comando senza `-Remove`. Se l'installazione è in un percorso personalizzato, aggiungi `-RaceHubExecutable 'D:\percorso\Build\RaceHub™.exe'`. Dopo il prossimo accesso a Windows, verifica che RaceHub parta e che gli effetti ATSR funzionino sui pulsanti.
 
 Se hai usato una build diagnostica temporanea, a RaceHub chiuso ripristina le due DLL RaceHub della distribuzione 0.1.3. Tieni eventuali copie di backup fuori da `BepInEx` e rimetti `AppendLog = false` nella sezione `[Logging.Disk]` di `BepInEx/config/BepInEx.cfg`.
 
@@ -142,5 +177,14 @@ dotnet build src/RaceHub/OpenRace.RaceHub.csproj -c Release "-p:RaceHubManagedDi
 dotnet run --project tests/OpenRace.Smoke -c Release
 dotnet run --project tests/OpenRace.Preloader.Smoke -c Release "-p:BepInExCoreDir=C:/RaceHub/Build/BepInEx/core" -- "C:/RaceHub/Build/RaceHub™_Data/Managed/Assembly-CSharp.dll"
 ```
+
+Dopo le tre build Release, genera il pacchetto dalla radice del repository:
+
+```powershell
+New-Item -ItemType Directory -Force artifacts | Out-Null
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\New-OpenRacePackage.ps1 -OutputPath .\artifacts\OpenRace-Windows.zip
+```
+
+Distribuisci lo ZIP generato. Contiene le DLL OpenRace, gli script, il README e i preset. Installa i prerequisiti dalle rispettive distribuzioni.
 
 I test verificano il collegamento UDP locale in entrambe le direzioni, i pacchetti della versione precedente, la composizione dei livelli ATSR, la scelta dei colori per stato e la scadenza degli override. Verificano anche il salvataggio del layout con impostazioni legacy, mappature personalizzate e modalità test. Il test del preloader controlla nella DLL di RaceHub il punto d'invio dei LED e quello di ricezione dello stato del volante, quindi esegue le callback in un assembly di prova. Il layout deriva dal prefab Forte Formula Pro incluso in RaceHub 4.5.2.
