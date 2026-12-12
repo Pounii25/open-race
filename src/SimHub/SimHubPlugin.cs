@@ -8,17 +8,23 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Serialization;
 using System.Threading;
+using System.Windows.Controls;
+using System.Windows.Media;
 using GameReaderCommon;
 using SimHub.Plugins;
 
 namespace OpenRace;
 
-[PluginName("OpenRace Button LEDs")]
+[PluginName(DisplayName)]
 [PluginDescription("Sends ATSR-Hub EVO button, switch and rotary colors to RaceHub.")]
 [PluginAuthor("OpenRace")]
-public sealed class SimHubPlugin : IDataPlugin
+public sealed class SimHubPlugin : IDataPlugin, IWPFSettingsV2
 {
+    private const string DisplayName = "OpenRace Asetek";
     private static readonly IPEndPoint Destination = new IPEndPoint(IPAddress.Loopback, ButtonFrame.Port);
+    private static readonly string SettingsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+        "PluginsData", "Common", "OpenRace.SimHub.json");
+    private static readonly object SettingsFileSync = new object();
     private readonly object sync = new object();
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly byte[] packet = new byte[ButtonFrame.Size];
@@ -29,17 +35,24 @@ public sealed class SimHubPlugin : IDataPlugin
     private long nextDiscovery;
     private long nextSendWarning;
     private string? source;
+    private string? activeDevice;
+    private string[] devices = Array.Empty<string>();
     private string? discoveryStatus;
     private ControlSnapshot? controls;
 
     public PluginManager PluginManager { get; set; } = null!;
 
+    public string LeftMenuTitle => DisplayName;
+    public ImageSource PictureIcon => AtsrSettingsControl.MenuIcon;
+
+    public Control GetWPFSettingsControl(PluginManager pluginManager) => new AtsrSettingsControl(this, pluginManager);
+
     public void Init(PluginManager pluginManager)
     {
-        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PluginsData", "Common", "OpenRace.SimHub.json");
         try
         {
-            settings = BridgeSettings.Load(path);
+            lock (SettingsFileSync)
+                settings = BridgeSettings.Load(SettingsPath);
             sender = new UdpClient(AddressFamily.InterNetwork);
             sender.Connect(Destination);
             sender.Client.Blocking = false;
@@ -47,16 +60,81 @@ public sealed class SimHubPlugin : IDataPlugin
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
             ex is InvalidDataException || ex is SerializationException || ex is SocketException || ex is System.Xml.XmlException)
         {
-            SimHub.Logging.Current.Error($"OpenRace could not start. Check {path}.", ex);
+            SimHub.Logging.Current.Error($"OpenRace could not start. Check {SettingsPath}.", ex);
             sender?.Dispose();
             sender = null;
             return;
         }
 
-        SimHub.Logging.Current.Info($"OpenRace started. Settings: {path}");
+        SimHub.Logging.Current.Info($"OpenRace started. Settings: {SettingsPath}");
         RegisterControlProperties(pluginManager);
         if (settings.TestButton > 0)
             SimHub.Logging.Current.Info($"OpenRace test mode: LED slot {settings.TestButton}, color {settings.TestColor}.");
+    }
+
+    internal (string ConfiguredDevice, string PreviewDevice, string[] Devices, string? ActiveDevice, bool TestMode, bool Running) GetLayoutState()
+    {
+        lock (sync)
+            return (settings?.AtsrDevice ?? "", settings?.RpmPreviewDevice ?? "", devices,
+                activeDevice, settings?.TestButton > 0, sender != null);
+    }
+
+    internal bool IsPageInEnglish()
+    {
+        lock (sync)
+            return settings?.PageLanguage == "en";
+    }
+
+    internal void SavePageLanguage(bool english)
+    {
+        string language = english ? "en" : "it";
+        lock (SettingsFileSync)
+        {
+            BridgeSettings.SavePageLanguage(SettingsPath, language);
+            lock (sync)
+                if (settings != null)
+                    settings.PageLanguage = language;
+        }
+    }
+
+    internal void ApplyLayouts(string? device, string? rpmPreviewDevice)
+    {
+        lock (SettingsFileSync)
+        {
+            lock (sync)
+            {
+                if (settings == null || sender == null)
+                    throw new InvalidOperationException("OpenRace is not running.");
+            }
+
+            // Let the telemetry loop continue while writing to disk.
+            BridgeSettings.SaveLayouts(SettingsPath, device, rpmPreviewDevice);
+            lock (sync)
+            {
+                if (rpmPreviewDevice != null)
+                    settings.RpmPreviewDevice = rpmPreviewDevice;
+
+                if (device == null)
+                    return;
+
+                settings.AtsrDevice = device;
+                source = null;
+                activeDevice = null;
+                nextDiscovery = 0;
+                nextFrame = 0;
+            }
+        }
+    }
+
+    internal void CopyWheelPreview(byte[] destination)
+    {
+        lock (sync)
+        {
+            if (sender != null && nextFrame != 0 && clock.ElapsedMilliseconds < nextFrame + 500)
+                Buffer.BlockCopy(packet, 0, destination, 0, packet.Length);
+            else
+                ButtonFrame.Begin(destination);
+        }
     }
 
     public void DataUpdate(PluginManager pluginManager, ref GameData data)
@@ -71,6 +149,9 @@ public sealed class SimHubPlugin : IDataPlugin
                 return;
             nextFrame = now + 33;
 
+            if (now >= nextDiscovery)
+                DiscoverAtsrLayout(pluginManager, settings.AtsrDevice, now);
+
             ReadControls(sender, now);
             ButtonFrame.Begin(packet);
             if (settings.TestButton > 0)
@@ -81,7 +162,7 @@ public sealed class SimHubPlugin : IDataPlugin
             else
             {
                 double brightness = ReadBrightness(pluginManager);
-                ReadAtsrColors(pluginManager, settings, now, brightness);
+                ReadAtsrColors(pluginManager, settings, brightness);
                 byte[]? state = CurrentControls(now);
                 if (state != null)
                     settings.ApplyControlColors(packet, state, brightness);
@@ -91,46 +172,66 @@ public sealed class SimHubPlugin : IDataPlugin
         }
     }
 
-    private void ReadAtsrColors(PluginManager manager, BridgeSettings config, long now, double brightness)
+    private void DiscoverAtsrLayout(PluginManager manager, string? configuredDevice, long now)
     {
-        if (now >= nextDiscovery)
+        nextDiscovery = now + 2000;
+        string background = AtsrColors.LayerSuffixes[0];
+        devices = manager.GetAllPropertiesNames()
+            .Where(name => name.Length > AtsrColors.DevicePrefix.Length + background.Length &&
+                name.StartsWith(AtsrColors.DevicePrefix, StringComparison.OrdinalIgnoreCase) &&
+                name.EndsWith(background, StringComparison.OrdinalIgnoreCase))
+            .Select(name => name.Substring(AtsrColors.DevicePrefix.Length,
+                name.Length - AtsrColors.DevicePrefix.Length - background.Length))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (string.IsNullOrWhiteSpace(configuredDevice))
         {
-            nextDiscovery = now + 2000;
-            string background = AtsrColors.LayerSuffixes[0];
-            string[] devices = manager.GetAllPropertiesNames()
-                .Where(name => name.StartsWith(AtsrColors.DevicePrefix, StringComparison.OrdinalIgnoreCase) &&
-                    name.EndsWith(background, StringComparison.OrdinalIgnoreCase))
-                .Select(name => name.Substring(AtsrColors.DevicePrefix.Length,
-                    name.Length - AtsrColors.DevicePrefix.Length - background.Length))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            string[] matches = string.IsNullOrEmpty(config.AtsrDevice)
-                ? devices.Where(name => Normalize(name).Contains("FORTEFORMULAPRO")).ToArray()
-                : devices.Where(name => string.Equals(name, config.AtsrDevice, StringComparison.OrdinalIgnoreCase)).ToArray();
-            string? selected = matches.Length == 1 ? matches[0] : null;
-            string status = selected == null
-                ? $"OpenRace is waiting for one matching ATSR layout. Available: {string.Join(", ", devices)}"
-                : $"OpenRace is reading ATSR layout: {selected}";
-            if (status != discoveryStatus)
-            {
-                discoveryStatus = status;
-                SimHub.Logging.Current.Info(status);
-            }
-            source = selected;
+            string[] matches = devices.Where(name => Normalize(name).Contains("FORTEFORMULAPRO")).ToArray();
+            source = matches.Length == 1 ? matches[0] : null;
+        }
+        else
+        {
+            source = AtsrColors.FindLayout(devices, configuredDevice!);
         }
 
+        string status = source == null
+            ? $"OpenRace is waiting for one matching ATSR layout. Available: {string.Join(", ", devices)}"
+            : $"OpenRace selected ATSR layout: {source}";
+        if (status != discoveryStatus)
+        {
+            discoveryStatus = status;
+            SimHub.Logging.Current.Info(status);
+        }
+    }
+
+    private void ReadAtsrColors(PluginManager manager, BridgeSettings config, double brightness)
+    {
+        activeDevice = null;
         if (source == null)
             return;
 
-        string prefix = AtsrColors.DevicePrefix + source;
-        for (int i = 0; i < layers.Length; i++)
-            layers[i] = manager.GetPropertyValue(prefix + AtsrColors.LayerSuffixes[i]) as IList;
+        if (ReadAtsrLayers(manager, source, layers))
+            activeDevice = source;
 
         AtsrColors.SetLedColors(packet, layers, config.LedIndices, brightness);
     }
 
-    private static double ReadBrightness(PluginManager manager)
+    internal static bool ReadAtsrLayers(PluginManager manager, string device, IList?[] output)
+    {
+        string prefix = AtsrColors.DevicePrefix + device;
+        bool hasData = false;
+        for (int i = 0; i < output.Length; i++)
+        {
+            output[i] = manager.GetPropertyValue(prefix + AtsrColors.LayerSuffixes[i]) as IList;
+            hasData |= output[i]?.Count > 0;
+        }
+        return hasData;
+    }
+
+    internal static double ReadBrightness(PluginManager manager)
     {
         string? value = Convert.ToString(manager.GetPropertyValue(AtsrColors.BrightnessProperty), CultureInfo.InvariantCulture);
         if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double percent) &&
@@ -245,6 +346,7 @@ public sealed class SimHubPlugin : IDataPlugin
             Send(clock.ElapsedMilliseconds);
             sender.Dispose();
             sender = null;
+            activeDevice = null;
             Volatile.Write(ref controls, null);
         }
     }

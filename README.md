@@ -1,4 +1,4 @@
-# OpenRace Button LEDs
+# OpenRace Asetek
 
 OpenRace controlla **17 zone RGB del Forte Formula Pro**. Hai dieci pulsanti, quattro lati dei due switch e tre rotary. Ogni rotary appare in ATSR come una zona RGB e riceve lo stesso colore sui suoi quattro LED fisici. Il plugin SimHub legge i colori dell'editor di ATSR-Hub EVO e li passa al bridge RaceHub, che li inserisce nei dati già diretti al volante. Il dispositivo Asetek ufficiale gestisce dashboard, RPM e bandiere.
 
@@ -10,12 +10,24 @@ Prima di iniziare, installa RaceHub 4.5.2, SimHub e ATSR-Hub EVO ed estrai lo ZI
 
 1. **Trova RaceHub.** Da Gestione attività usa **Apri percorso file** sul processo RaceHub. Cerca la cartella che contiene `UnityPlayer.dll`, in genere `Build`. Chiudi RaceHub anche dall'area di notifica e chiudi SimHub.
 2. **Installa il bridge.** In quella cartella estrai **BepInEx 5.4.23.6 Windows x64** se manca. `winhttp.dll` e `doorstop_config.ini` vanno accanto a `UnityPlayer.dll`. Poi copia il contenuto della cartella `RaceHub` dello ZIP OpenRace nella stessa cartella, così le due DLL finiscono in `BepInEx/patchers` e `BepInEx/plugins`. [Download BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
-3. **Installa il plugin SimHub.** Copia `SimHub/OpenRace.SimHub.dll` accanto a `SimHub.exe`. Avvia RaceHub e SimHub, poi abilita **OpenRace Button LEDs** in **Add/remove features**.
+3. **Installa il plugin SimHub.** Copia `SimHub/OpenRace.SimHub.dll` accanto a `SimHubWPF.exe`. Avvia RaceHub e SimHub, poi abilita **OpenRace Asetek** in **Add/remove features**. Attiva **Show in left main menu** per aprire la sua pagina dalla barra laterale.
 4. **Configura ATSR-Hub EVO.** Nel Device Hub apri la configurazione di un volante universale e importa `ATSR/Forte Formula Pro.atsrdevice`. Quando il Device Hub ti chiede il nome, inserisci `Forte Formula Pro`, poi seleziona il layout e assegna gli effetti nell'editor. In iRacing puoi provare **Pit Limiter** su un singolo pulsante di un'auto dotata di limitatore.
 
 Se hai già fatto il test del pulsante blu, chiudi SimHub, rimetti `"TestButton": 0` in `PluginsData/Common/OpenRace.SimHub.json` e riavvia SimHub per usare i colori di ATSR.
 
-**Aggiornamento da una versione precedente.** Chiudi RaceHub e SimHub e sostituisci tutte e tre le DLL OpenRace. Importa il preset aggiornato. Se mantieni un layout alternativo con un nome simile, imposta `AtsrDevice` al nome esatto del layout da usare. Per abilitare switch e rotary in una configurazione esistente, aggiungi `"AuxLedIndices": [10, 11, 12, 13, 14, 15, 16]` al file `PluginsData/Common/OpenRace.SimHub.json`. Se durante il ripristino avevi disattivato Doorstop, rimetti `enabled = true` nella sezione `[General]` di `doorstop_config.ini`.
+**Aggiornamento da una versione precedente.** Chiudi RaceHub e SimHub e sostituisci tutte e tre le DLL OpenRace. Importa il preset aggiornato. Per abilitare switch e rotary in una configurazione esistente, aggiungi `"AuxLedIndices": [10, 11, 12, 13, 14, 15, 16]` al file `PluginsData/Common/OpenRace.SimHub.json`. Se durante il ripristino avevi disattivato Doorstop, rimetti `enabled = true` nella sezione `[General]` di `doorstop_config.ini`.
+
+## Selezionare i layout ATSR in SimHub
+
+1. Apri **OpenRace Asetek** e imposta **Layout ATSR del volante** sotto l'anteprima. Questa scelta determina i colori e gli effetti di pulsanti, switch e rotary che OpenRace invia al volante fisico tramite RaceHub. Gli stessi colori alimentano l'anteprima di questa pagina. **Automatico** usa il Forte Formula Pro quando c'è un solo nome corrispondente.
+2. Usa **Layout ATSR RPM e bandiere (solo anteprima)** per scegliere dal Device Hub il layout da mostrare nell'anteprima di questa pagina. Il dispositivo Asetek ufficiale in SimHub gestisce i LED fisici di RPM e bandiere. L'anteprima attende 21 LED in ordine da sinistra a destra, con 3 bandiere, 15 RPM e 3 bandiere. Con una sorgente da 15 LED mostra solo gli RPM. Puoi anche scegliere **Disattivato**.
+3. Premi **Applica**. OpenRace salva le scelte in `AtsrDevice` e `RpmPreviewDevice` nel file `PluginsData/Common/OpenRace.SimHub.json`, preserva le mappature e applica le modifiche con SimHub e RaceHub in esecuzione.
+
+La pagina mostra quali sorgenti sono in lettura. Se una è indisponibile, verifica che ATSR-Hub EVO esponga il layout scelto. Durante il test LED, l'anteprima mostra il colore inviato alla zona di prova. Per configurare colori, effetti e profili, usa l'editor di **ATSR-Hub EVO**. Le mappature OpenRace devono corrispondere all'ordine dei LED del layout del volante.
+
+Il selettore **Lingua** in alto a destra cambia subito il testo della pagina tra italiano e inglese. La preferenza viene salvata in `PageLanguage` nello stesso file JSON.
+
+L'immagine frontale del Forte Formula Pro proviene da RaceHub 4.5.2, Asetek SimSports.
 
 ## Avvio automatico di RaceHub con privilegi elevati
 
@@ -78,7 +90,7 @@ Lo script legge il percorso del processo, l'impronta SHA-256 della DLL di RaceHu
 3. Chiudi SimHub e verifica che il pulsante torni al colore gestito da RaceHub. Il bridge rilascia il controllo al primo invio utile e comunque il frame scade dopo mezzo secondo.
 4. Rimetti `"TestButton": 0` e riavvia SimHub. Configura un effetto riconoscibile sul primo pulsante in ATSR e verifica il LED al variare della telemetria.
 
-Il log `BepInEx/LogOutput.log` mostra se il bridge è caricato e quali pulsanti ha trovato. Cerca `OpenRace` nel log di SimHub per verificare il nome del layout letto. Se ci sono più layout col nome Forte Formula Pro, oppure usi un nome diverso, imposta `AtsrDevice` al nome esatto riportato nel log.
+Il log `BepInEx/LogOutput.log` mostra se il bridge è caricato e quali pulsanti ha trovato. Per verificare la sorgente LED, apri **OpenRace Asetek** o cerca `OpenRace` nel log di SimHub per vedere il risultato della ricerca dei layout.
 
 `ButtonLedIndices` elenca un indice ATSR per ciascuno dei dieci pulsanti. Il layout fornito usa gli indici ATSR 0–4 a sinistra e 5–9 a destra, ordinati dall'alto verso il basso. `AuxLedIndices` mappa le altre sette zone. Se riusi un tuo layout con un ordine diverso, cambia i valori. `-1` lascia la zona a RaceHub.
 
@@ -131,4 +143,4 @@ dotnet run --project tests/OpenRace.Smoke -c Release
 dotnet run --project tests/OpenRace.Preloader.Smoke -c Release "-p:BepInExCoreDir=C:/RaceHub/Build/BepInEx/core" -- "C:/RaceHub/Build/RaceHub™_Data/Managed/Assembly-CSharp.dll"
 ```
 
-I test verificano il collegamento UDP locale in entrambe le direzioni, i pacchetti della versione precedente, la composizione dei livelli ATSR, la scelta dei colori per stato e la scadenza degli override. Il test del preloader controlla nella DLL di RaceHub il punto d'invio dei LED e quello di ricezione dello stato del volante, quindi esegue le callback in un assembly di prova. Il layout deriva dal prefab Forte Formula Pro incluso in RaceHub 4.5.2.
+I test verificano il collegamento UDP locale in entrambe le direzioni, i pacchetti della versione precedente, la composizione dei livelli ATSR, la scelta dei colori per stato e la scadenza degli override. Verificano anche il salvataggio del layout con impostazioni legacy, mappature personalizzate e modalità test. Il test del preloader controlla nella DLL di RaceHub il punto d'invio dei LED e quello di ricezione dello stato del volante, quindi esegue le callback in un assembly di prova. Il layout deriva dal prefab Forte Formula Pro incluso in RaceHub 4.5.2.

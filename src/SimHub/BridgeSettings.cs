@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Xml;
 
 namespace OpenRace;
 
@@ -10,6 +12,12 @@ internal sealed class BridgeSettings
 {
     [DataMember]
     public string? AtsrDevice { get; set; }
+
+    [DataMember]
+    public string? RpmPreviewDevice { get; set; }
+
+    [DataMember]
+    public string? PageLanguage { get; set; }
 
     // ATSR LED index for each RaceHub button slot, in ascending RaceHub button order.
     [DataMember]
@@ -90,8 +98,62 @@ internal sealed class BridgeSettings
             settings.ParsedTestColor = testColor;
         }
 
-        settings.AtsrDevice = settings.AtsrDevice?.Trim();
         return settings;
+    }
+
+    public static void SaveLayouts(string path, string? device, string? rpmPreviewDevice)
+    {
+        UpdateFile(path, root =>
+        {
+            if (device != null)
+                SetString(root, nameof(AtsrDevice), device);
+            if (rpmPreviewDevice != null)
+                SetString(root, nameof(RpmPreviewDevice), rpmPreviewDevice);
+        });
+    }
+
+    public static void SavePageLanguage(string path, string language) =>
+        UpdateFile(path, root => SetString(root, nameof(PageLanguage), language));
+
+    private static void UpdateFile(string path, Action<XmlElement> update)
+    {
+        // Edit the JSON through its XML mapping to keep other fields, including unknown ones.
+        var json = new XmlDocument { PreserveWhitespace = true };
+        using (FileStream stream = File.OpenRead(path))
+        using (XmlDictionaryReader reader = JsonReaderWriterFactory.CreateJsonReader(stream, XmlDictionaryReaderQuotas.Max))
+            json.Load(reader);
+
+        XmlElement? root = json.DocumentElement;
+        if (root == null || root.GetAttribute("type") != "object")
+            throw new InvalidDataException("Expected a JSON settings object.");
+
+        update(root);
+
+        string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (XmlDictionaryWriter writer = JsonReaderWriterFactory.CreateJsonWriter(stream, Encoding.UTF8, false, true, "  "))
+                root.WriteTo(writer);
+
+            File.Replace(temporaryPath, path, null);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
+    }
+
+    private static void SetString(XmlElement root, string name, string value)
+    {
+        XmlElement choice = root.OwnerDocument!.CreateElement(name);
+        choice.SetAttribute("type", "string");
+        choice.InnerText = value;
+        XmlElement? previous = root[name];
+        if (previous != null)
+            root.ReplaceChild(choice, previous);
+        else
+            root.PrependChild(choice);
     }
 
     private static uint?[]? ParseColors(string?[]? colors, int count, string name)

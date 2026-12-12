@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
 using System.Threading;
 using OpenRace;
 
@@ -102,12 +103,14 @@ try
         "Keep legacy config and avoid interpreting its existing ATSR LEDs as auxiliaries.");
 
     File.WriteAllText(path, """
-        {"ButtonLedIndices":[0,1,2,3,4,5,6,7,8,9],"AuxLedIndices":[10,11,12,13,14,15,-1],
+        {"AtsrDevice":null,"ButtonLedIndices":[0,1,2,3,4,5,6,7,8,9],"AuxLedIndices":[10,11,12,13,14,15,-1],
          "SwitchActiveColors":["#800000","#008000",null,null],
          "RotaryPositionColors":[["#604000",null,null,null,null,null,null,null,null,null,null,"#000080"],
                                  null,["#ffffff",null,null,null,null,null,null,null,null,null,null,null]]}
         """);
+    BridgeSettings.SaveLayouts(path, "Forte Formula Pro", null);
     settings = BridgeSettings.Load(path);
+    Require(settings.AtsrDevice == "Forte Formula Pro", "Replace a null layout selection.");
     byte[] controls = ControlFrame.Create();
     for (byte mode = 0; mode < 3; mode++)
     {
@@ -135,11 +138,68 @@ try
         "Keep ATSR colors for unknown controls.");
     controls[ControlFrame.RotaryOffset(0) + 1] = 12;
     Require(!ControlFrame.IsValid(controls), "Reject an out-of-range rotary position.");
+
+    File.WriteAllText(path, """
+        {"ButtonLedIndices":[9,8,7,6,5,4,3,2,1,-1],"TestButton":17,"TestColor":"#abcdef",
+         "SwitchActiveColors":[null,"#008000",null,null],"User data":[{"custom-key":1.234567890123456789e-9},null,"   "]}
+        """);
+    const string device = "Forte \"Pro\" – layout 🏁";
+    BridgeSettings.SaveLayouts(path, device, null);
+    settings = BridgeSettings.Load(path);
+    Require(settings.AtsrDevice == device && settings.TestButton == 17 && settings.ParsedTestColor == 0xffabcdef,
+        "Save a named layout in a legacy file and keep its active test.");
+    Require(settings.ButtonLedIndices!.SequenceEqual(new[] { 9, 8, 7, 6, 5, 4, 3, 2, 1, -1 }) &&
+        settings.AuxLedIndices == null && settings.ActiveSwitchColors?[1] == 0xff008000,
+        "Preserve custom mappings, colors and absent legacy fields.");
+    BridgeSettings.SaveLayouts(path, null, "RPM e bandiere");
+    settings = BridgeSettings.Load(path);
+    Require(settings.AtsrDevice == device && settings.RpmPreviewDevice == "RPM e bandiere",
+        "Save the preview source without changing the wheel source.");
+    BridgeSettings.SaveLayouts(path, "", null);
+    using var saved = JsonDocument.Parse(File.ReadAllText(path));
+    JsonElement extension = saved.RootElement.GetProperty("User data");
+    Require(saved.RootElement.GetProperty("AtsrDevice").GetString() == "" &&
+        saved.RootElement.GetProperty("RpmPreviewDevice").GetString() == "RPM e bandiere" &&
+        extension[0].GetProperty("custom-key").GetRawText() == "1.234567890123456789e-9" &&
+        extension[1].ValueKind == JsonValueKind.Null && extension[2].GetString() == "   ",
+        "Switch back to Automatico and preserve unknown JSON values.");
+    BridgeSettings.SaveLayouts(path, device, "");
+    settings = BridgeSettings.Load(path);
+    Require(settings.AtsrDevice == device && settings.RpmPreviewDevice == "",
+        "Save both selections together and disable RPM preview independently.");
+    BridgeSettings.SavePageLanguage(path, "en");
+    settings = BridgeSettings.Load(path);
+    Require(settings.PageLanguage == "en" && settings.AtsrDevice == device &&
+        settings.RpmPreviewDevice == "" && settings.TestButton == 17 && settings.LedIndices[0] == 9,
+        "Save the page language independently of sources, mappings and test mode.");
+    BridgeSettings.SaveLayouts(path, null, "Another ATSR layout");
+    Require(BridgeSettings.Load(path).PageLanguage == "en", "Keep the selected language when applying layouts.");
+    BridgeSettings.SavePageLanguage(path, "it");
+    Require(BridgeSettings.Load(path).PageLanguage == "it", "Persist switching back to Italian.");
 }
 finally
 {
     folder.Delete(recursive: true);
 }
+
+var previewColors = new uint?[AtsrColors.RevAndFlagLedCount];
+var rpmColors = new string?[AtsrColors.RevLedCount];
+rpmColors[0] = "#802000";
+rpmColors[rpmColors.Length - 1] = "#002080";
+IList?[] previewLayers = { rpmColors };
+Require(AtsrColors.ComposeRevAndFlagColors(previewLayers, 0.5, previewColors) == AtsrColors.RevLedCount &&
+    previewColors[2] == null && previewColors[3] == 0xff401000 && previewColors[17] == 0xff001040 && previewColors[18] == null,
+    "Show a 15-LED source across the rev strip and leave the flags clear.");
+var allLeds = new string?[AtsrColors.RevAndFlagLedCount];
+allLeds[0] = "#ff0000";
+allLeds[20] = "#0000ff";
+previewLayers[0] = allLeds;
+Require(AtsrColors.ComposeRevAndFlagColors(previewLayers, 1, previewColors) == AtsrColors.RevAndFlagLedCount &&
+    previewColors[0] == 0xffff0000 && previewColors[3] == null && previewColors[20] == 0xff0000ff,
+    "Place the flag banks at each end and clear disconnected rev LEDs.");
+previewLayers[0] = new[] { "#ffffff" };
+Require(AtsrColors.ComposeRevAndFlagColors(previewLayers, 1, previewColors) == 1 && previewColors.All(color => color == null),
+    "Clear the preview when the selected layout doesn't map to the rev strip or flags.");
 
 Console.WriteLine("Passed ATSR compositing, mapping, UDP, fallback and configuration.");
 

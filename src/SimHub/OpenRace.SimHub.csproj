@@ -7,7 +7,12 @@
   <ItemGroup>
     <Compile Include="../Shared/ButtonFrame.cs" Link="ButtonFrame.cs" />
     <Compile Include="../Shared/ControlFrame.cs" Link="ControlFrame.cs" />
+    <EmbeddedResource Include="Assets/ForteFormulaPro.png" LogicalName="OpenRace.ForteFormulaPro.png" />
     <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
     <Reference Include="SimHub.Plugins" HintPath="$(SimHubDir)/SimHub.Plugins.dll" Private="false" />
     <Reference Include="GameReaderCommon" HintPath="$(SimHubDir)/GameReaderCommon.dll" Private="false" />
     <Reference Include="SimHub.Logging" HintPath="$(SimHubDir)/SimHub.Logging.dll" Private="false" />
